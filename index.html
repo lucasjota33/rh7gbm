@@ -1,13 +1,13 @@
 <!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>7º GBM • Recursos Hídricos</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f2f5f9;color:#152d47;font:15px system-ui}header{background:#102943;color:white}main,nav{width:min(1130px,92%);margin:auto}nav,.row,section{display:flex;align-items:center;gap:14px;flex-wrap:wrap}nav{padding:18px 0}nav b{letter-spacing:1px}nav span{color:#b3c9db}nav button,.push{margin-left:auto}h1{font-size:clamp(26px,4vw,37px);letter-spacing:-1px;margin:0}p,small{color:#5b7085}main>.row{margin:34px 0 20px}p{margin:5px 0}button,input,select{font:inherit;border:1px solid #dbe3ec;border-radius:9px;padding:12px;background:white;color:inherit;max-width:100%}button{cursor:pointer;font-weight:600}button:hover{filter:brightness(.94)}nav button{background:#213e59;border:none;padding:8px 14px}.primary{background:#125eca;color:white;border:0;padding:14px 20px}article,aside,dialog{background:white;border:1px solid #dfe6ee;border-radius:15px;box-shadow:0 4px 10px #16335705}aside{flex:1;padding:18px;color:#567;min-width:135px}strong{font-size:32px;display:block;color:#173655;margin-top:6px}article{overflow:hidden;margin:22px 0}article .row{padding:18px}input[type=search]{flex:1;min-width:180px}table{border-collapse:collapse;width:100%;text-align:left;white-space:nowrap}th,td{padding:16px 20px;border-top:1px solid #e8edf3}th{background:#f7f9fc;font-size:11px;letter-spacing:1px;color:#526982}tbody tr{cursor:pointer}tbody tr:hover{background:#f1f7ff}td:first-child{font-weight:700;color:#125eca}small{display:block;margin-top:4px}.tag{padding:6px 11px;border-radius:22px;font-size:13px;font-weight:600;background:#dcf6eb;color:#076348}.bad{background:#fee8e7;color:#ac302b}dialog{width:min(490px,94%);padding:26px;color:inherit}dialog::backdrop{background:#081b32aa}dialog input,dialog select,dialog .primary{width:100%;margin:10px 0}dialog div{padding:15px 0;line-height:1.65;border-top:1px solid #e3e9ef}h2{margin:6px 0 15px}#msg{color:#8e4215}footer{padding:16px 20px;border-top:1px solid #e8edf3;color:#576b81}button:disabled{opacity:.6} @media(max-width:730px){.push{width:100%}nav span{display:none}aside{padding:12px}section{gap:8px}article .row>*{width:100%}td,th{padding:13px}}
-</style>
+main{width:min(1550px,96%)}td,th{padding:13px 10px}td:nth-child(7),td:nth-child(8){white-space:normal;overflow-wrap:anywhere;min-width:125px;max-width:210px;font-size:13px}td:nth-child(3){white-space:normal;min-width:155px}</style>
 <header><nav><svg width="30" height="36" viewBox="0 0 32 38"><path fill="#5fbefa" d="M16 1Q2 17 2 23a14 14 0 0 0 28 0Q30 17 16 1"/><path fill="none" stroke="white" stroke-width="3" stroke-linecap="round" d="M9 23q0 6 6 7"/></svg><b>7º GBM</b><span> /　 Área operacional</span><button id="login">Acessar base</button></nav></header>
-<main><div class="row"><div><h1>Recursos hídricos</h1><p id="subtitle">Consulte a última atualização de cada hidrante.</p></div><button class="push" id="pdf" disabled>Exportar PDF</button><button class="primary" id="update">＋ Atualizar Recursos Hídricos</button></div>
-<section><aside>Hidrantes<strong>—</strong></aside><aside>Operantes<strong style="color:#087f60">—</strong></aside><aside>Inoperantes<strong style="color:#bf3937">—</strong></aside><aside>Há 30 dias ou mais<strong style="color:#a3610d">—</strong></aside></section>
+<main><div class="row"><div><h1>Histórico de recursos hídricos</h1><p id="subtitle">Eventos_RH • Uma linha por alteração registrada.</p></div><button class="push" id="pdf" disabled>Exportar PDF</button><button class="primary" id="update">＋ Atualizar Recursos Hídricos</button></div>
+<section><aside>Eventos exibidos<strong>—</strong></aside><aside>Eventos operantes<strong style="color:#087f60">—</strong></aside><aside>Eventos inoperantes<strong style="color:#bf3937">—</strong></aside><aside>Hidrantes distintos<strong>—</strong></aside></section>
 <p id="msg" role="status"></p>
-<article><div class="row"><input id="q" type="search" placeholder="Buscar código, bairro ou logradouro"><select id="filter"><option value="">Todas as situações</option><option value="OPERANTE">Operantes</option><option value="INOPERANTE">Inoperantes</option></select><select id="order"><option>Mais antigos primeiro</option><option>Mais recentes primeiro</option><option>Há 30 dias ou mais</option></select></div>
-<div style="overflow:auto"><table><thead><tr><th>CÓDIGO</th><th>BAIRRO</th><th>LOGRADOURO</th><th>DATA SISGEO</th><th>SITUAÇÃO</th><th></th></tr></thead><tbody id="list"></tbody></table></div><footer id="count">Acesse a base para consultar os registros.</footer></article></main>
+<article><div class="row"><input id="q" type="search" placeholder="Código, endereço, arquivo ou lote"><select id="filter"><option value="">Todas as situações</option><option value="OPERANTE">Operantes</option><option value="INOPERANTE">Inoperantes</option></select><select id="order"><option>Ordem da planilha</option><option>Mais antigos primeiro</option><option>Mais recentes primeiro</option><option>Há 30 dias ou mais</option></select></div>
+<div style="overflow:auto"><table><thead><tr><th>CÓDIGO</th><th>BAIRRO</th><th>LOGRADOURO</th><th>DATA SISGEO</th><th>SITUAÇÃO</th><th>IMPORTADO EM</th><th>ARQUIVO</th><th>LOTE</th><th></th></tr></thead><tbody id="list"></tbody></table></div><footer id="count">Acesse a base para consultar os registros.</footer></article></main>
 <dialog id="box"><button style="float:right;padding:6px 12px" onclick="box.close()">×</button><h2 id="title"></h2><section id="content" style="display:block"></section><p id="err" role="alert"></p></dialog>
 <script>
 const $=id=>document.getElementById(id),demo=location.protocol==='file:',esc=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
@@ -30,10 +30,10 @@ function report(rows,scope,stamp,example){
  const xs=[28,106,240,495,603,693,814]
  function start(){
  out=''
- txt(28,37,'7º GBM   /   Recursos hídricos',19,1)
+ txt(28,37,'7º GBM   /   Histórico de recursos hídricos',19,1)
  txt(520,35,'Emissão: '+stamp+' (Brasília)',10)
  txt(28,60,(example?'DEMONSTRAÇÃO  |  DADOS FICTÍCIOS     ':'')+scope,10,1)
- txt(28,82,'Total: '+rows.length+'       Operantes: '+op+'       Inoperantes: '+(rows.length-op)+'       Há 30 dias ou mais: '+rows.filter(r=>age(r[3])>=30).length,11,1)
+ txt(28,82,'Eventos: '+rows.length+'       Operantes: '+op+'       Inoperantes: '+(rows.length-op)+'       Hidrantes distintos: '+new Set(rows.map(r=>r[0])).size,11,1)
  rect(28,95,786,24,'0.07 0.16 0.26')
  ;['CÓDIGO','BAIRRO','LOGRADOURO','DATA SISGEO','SITUAÇÃO','ANOTAÇÕES'].forEach((s,i)=>txt(xs[i]+5,111,s,9,1,'1 1 1'))
  y=119
@@ -41,12 +41,17 @@ function report(rows,scope,stamp,example){
  start()
  rows.forEach((r,j)=>{
  const cols=[wrap(r[0],8),wrap(r[1],14),wrap(r[2],28),[r[3].slice(0,10).split('-').reverse().join('/'),r[3].slice(11)==='00:00:00'?'':r[3].slice(11)],[r[4]]]
- let n=Math.max(...cols.map(c=>c.length))
+ const meta=wrap('Importado em '+date(r[5])+'    |    Arquivo: '+r[6]+'    |    Lote: '+r[7],106)
+ const base=Math.max(...cols.map(c=>c.length))
+ const total=base+meta.length
+ if(y+total*11+14>514&&y>119){pages.push(out);start()}
+ let n=total,offset=0
  while(n){
  if(y+Math.min(394,Math.max(30,10+n*11))>514){pages.push(out);start()}
- const take=Math.min(n,34),h=Math.max(30,10+take*11)
- if(j%2)rect(28,y,786,h,'0.955 0.965 0.975')
- xs.forEach(x=>rect(x,y,.45,h,'0.7 0.74 0.78'))
+ const take=Math.min(n,34),h=14+take*11
+ xs.forEach(x=>rect(x,y,.45,x===28||x>=693?h:Math.min(take,Math.max(0,base-offset))*11+5,'0.7 0.74 0.78'))
+ meta.forEach((v,m)=>{const pos=base+m-offset;if(pos>=0&&pos<take)txt(33,y+16+pos*11,v,7,0,'0.24 0.31 0.39')})
+ offset+=take
  cols.forEach((c,i)=>c.splice(0,take).forEach((v,k)=>txt(xs[i]+5,y+14+k*11,v,9,i===0||i===4?1:0)))
  y+=h;rect(28,y,786,.45,'0.7 0.74 0.78');n-=take
  }
@@ -56,7 +61,7 @@ function report(rows,scope,stamp,example){
  pages.forEach((p,i)=>{
  out=p
  txt(28,544,'Responsável: ______________________________________      Assinatura: ______________________________________      Data: ____/____/______',10)
- txt(28,570,'A data SISGEO corresponde à última atualização registrada para cada hidrante.',9)
+ txt(28,570,'Cada registro representa um evento de Eventos_RH. A situação corresponde à data indicada.',9)
  txt(719,570,'Página '+(i+1)+' de '+pages.length,9,1)
  const id=objs.length;ids.push(id+' 0 R')
  objs.push('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 842 595] /Resources << /Font << /F0 3 0 R /F1 4 0 R >> >> /Contents '+(id+1)+' 0 R >>','<< /Length '+out.length+' >>\nstream\n'+out+'endstream')
@@ -76,19 +81,22 @@ function downloadPDF(rows,scope){
  $('box').close()
 }
 function render(){
- const all=[...new Map(hist.map(r=>[r[0],r])).values()],op=all.filter(r=>r[4]==='OPERANTE').length
- document.querySelectorAll('strong').forEach((e,i)=>e.textContent=[all.length,op,all.length-op,all.filter(r=>age(r[3])>=30).length][i])
- const k=$('order').selectedIndex,rows=all.filter(r=>(!$('filter').value||r[4]===$('filter').value)&&norm(r.slice(0,3).join(' ')).includes(norm($('q').value.trim()))&&(k!==2||age(r[3])>=30)).sort((a,b)=>a[3].localeCompare(b[3])*(k===1?-1:1))
+ const all=hist.filter(r=>r[0])
+
+ const k=$('order').selectedIndex,rows=all.filter(r=>(!$('filter').value||r[4]===$('filter').value)&&norm([r[0],r[1],r[2],r[6],r[7]].join(' ')).includes(norm($('q').value.trim()))&&(k!==3||age(r[3])>=30))
+ if(k)rows.sort((a,b)=>a[3].localeCompare(b[3])*(k===2?-1:1))
+ const op=rows.filter(r=>r[4]==='OPERANTE').length
+ document.querySelectorAll('strong').forEach((e,i)=>e.textContent=[rows.length,op,rows.length-op,new Set(rows.map(r=>r[0])).size][i])
  $('pdf').disabled=!all.length
  $('pdf').onclick=()=>{
- modal('Exportar PDF','<p>A4 horizontal • Situação atual e espaço para anotações.</p><button class="primary" id="visible">Lista filtrada ('+rows.length+')</button><button id="full">Base completa ('+all.length+')</button>')
+ modal('Exportar histórico','<p>A4 horizontal • Uma linha por evento, com espaço para anotações.</p><button class="primary" id="full">Histórico completo ('+all.length+')</button><button id="visible">Eventos exibidos ('+rows.length+')</button>')
  $('visible').disabled=!rows.length
- $('visible').onclick=()=>downloadPDF(rows,'Lista filtrada | '+($('filter').value||'Todas as situações')+(k===2?' | 30 dias ou mais':'')+($('q').value.trim()?' | Busca: '+$('q').value.trim().slice(0,32):''))
- $('full').onclick=()=>downloadPDF(all.sort((a,b)=>a[3].localeCompare(b[3])),'Base completa | Mais antigos primeiro')
+ $('visible').onclick=()=>downloadPDF(rows,'Lista filtrada | '+($('filter').value||'Todas as situações')+(k===3?' | 30 dias ou mais':'')+($('q').value.trim()?' | Busca: '+$('q').value.trim().slice(0,18):''))
+ $('full').onclick=()=>downloadPDF(all,'Histórico completo | Ordem da planilha Eventos_RH')
  }
- $('list').innerHTML=rows.map(r=>'<tr>'+r.slice(0,3).map(x=>'<td>'+esc(x)+'</td>').join('')+'<td>'+esc(date(r[3]))+'<small>'+ (age(r[3])?'Há '+age(r[3])+' dia(s)':'Hoje')+'</small></td><td>'+tag(r[4])+'</td><td><button>Histórico ›</button></td></tr>').join('')
- Array.from($('list').rows).forEach((tr,i)=>tr.onclick=()=>modal('Hidrante '+rows[i][0],hist.filter(r=>r[0]===rows[i][0]).reverse().map(r=>'<div><b>'+esc(date(r[3]))+'</b>　'+tag(r[4])+'<br>'+esc(r[2])+' • '+esc(r[1])+'<small>Importado em '+esc(date(r[5]))+'<br>'+esc(r[6])+'</small></div>').join('')))
- $('count').textContent=rows.length+' de '+all.length+' hidrantes • Selecione uma linha para ver o histórico.'
+ $('list').innerHTML=rows.map(r=>'<tr>'+r.slice(0,3).map(x=>'<td>'+esc(x)+'</td>').join('')+'<td>'+esc(date(r[3]))+'<small>'+ (age(r[3])?'Há '+age(r[3])+' dia(s)':'Hoje')+'</small></td><td>'+tag(r[4])+'</td><td>'+esc(date(r[5]))+'</td><td>'+esc(r[6])+'</td><td>'+esc(r[7])+'</td><td><button>Ver por código ›</button></td></tr>').join('')
+ Array.from($('list').rows).forEach((tr,i)=>tr.onclick=()=>modal('Hidrante '+rows[i][0],hist.filter(r=>r[0]===rows[i][0]).reverse().map(r=>'<div><b>'+esc(date(r[3]))+'</b>　'+tag(r[4])+'<br>'+esc(r[2])+' • '+esc(r[1])+'<small>Importado em '+esc(date(r[5]))+'<br>'+esc(r[6])+'<br>Lote '+esc(r[7])+'</small></div>').join('')))
+ $('count').textContent=rows.length+' de '+all.length+' eventos • Selecione uma linha para consultar o histórico do código.'
 }
 for(const id of ['filter','q','order'])$(id).oninput=render
 async function api(body){
@@ -127,7 +135,10 @@ if(demo){
  $('subtitle').textContent='Demonstração local • Dados fictícios';$('login').textContent='Demonstração'
  ;[61,43,31,18,7,1,0].forEach((n,i)=>{
  const d=new Date(Date.parse(today)-n*86400000).toISOString().slice(0,10)
- hist.push(['H-0'+[61,24,17,32,48,61,12][i],['Centro','Alcântara','Neves'][i%3],['Rua do Porto','Rua das Flores','Rua do Sol','Praça Central','Rua da Ponte','Rua do Porto','Rua da Estação'][i],d+' 00:00:00',[0,1,4].includes(i)?'INOPERANTE':'OPERANTE',d+' 14:20:00','Exemplo.xlsx'])})
- hist[5][1]='Centro';render()
+ hist.push(['H-0'+[61,24,17,32,48,61,12][i],['Centro','Alcântara','Neves'][i%3],['Rua do Porto','Rua das Flores','Rua do Sol','Praça Central','Rua da Ponte','Rua do Porto','Rua da Estação'][i],d+' 00:00:00',[0,1,4].includes(i)?'INOPERANTE':'OPERANTE',d+' 14:20:00','Exemplo.xlsx','DEMO-00'+i])})
+ hist[5][1]='Centro'
+ hist.push([...hist[5].slice(0,3),today+' 09:00:00','OPERANTE',today+' 09:15:00','Operantes.xlsx','DEMO-007'])
+ hist.push([...hist[5].slice(0,3),today+' 16:00:00','INOPERANTE',today+' 16:10:00','Inoperantes.xlsx','DEMO-008'])
+ render()
 }else $('login').click()
 </script></html>
