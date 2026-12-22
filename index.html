@@ -5,23 +5,12 @@ main{width:min(1550px,96%)}td,th{padding:13px 10px}td:nth-child(7),td:nth-child(
 #grid{overflow:auto;max-height:62vh;max-height:62dvh;scrollbar-color:#849bb4 #edf2f7}
 #grid table{border-collapse:separate;border-spacing:0}
 #grid th{position:sticky;top:0;z-index:2;box-shadow:0 1px #dce4ec}
-#grid tr>:first-child{position:sticky;left:0;box-shadow:1px 0 #dce4ec;max-width:32vw;white-space:normal;overflow-wrap:anywhere}
-#grid th:first-child{z-index:3}
-#grid td:first-child{background:white;z-index:1}
-#grid tr:hover td:first-child{background:#f1f7ff}
-#slider{display:flex;align-items:center;gap:12px;background:#f4f8fc;padding:6px 14px;border-top:1px solid #dbe3ec}
-#slider[hidden]{display:none}
-#slider button{padding:4px 12px;font-size:20px;color:#125eca;min-height:38px}
-#slider button:disabled{opacity:.35;cursor:default}
-#slide{flex:1;min-width:0;accent-color:#125eca;cursor:ew-resize;padding:0;margin:0;height:32px}
-@media(max-width:730px){#slider{gap:6px;padding:5px 8px}#slider button{min-height:44px}#grid td:first-child{font-size:13px}}
 </style>
 <header><nav><svg width="30" height="36" viewBox="0 0 32 38"><path fill="#5fbefa" d="M16 1Q2 17 2 23a14 14 0 0 0 28 0Q30 17 16 1"/><path fill="none" stroke="white" stroke-width="3" stroke-linecap="round" d="M9 23q0 6 6 7"/></svg><b>7º GBM</b><span> /　 Área operacional</span><button id="login">Acessar base</button></nav></header>
 <main><div class="row"><div><h1>Histórico de recursos hídricos</h1><p id="subtitle">Eventos_RH • Uma linha por alteração registrada.</p></div><button class="push" id="pdf" disabled>Exportar PDF</button><button class="primary" id="update">＋ Atualizar Recursos Hídricos</button></div>
 <section><aside>Eventos exibidos<strong>—</strong></aside><aside>Eventos operantes<strong style="color:#087f60">—</strong></aside><aside>Eventos inoperantes<strong style="color:#bf3937">—</strong></aside><aside>Hidrantes distintos<strong>—</strong></aside></section>
 <p id="msg" role="status"></p>
 <article><div class="row"><input id="q" type="search" placeholder="Código, endereço, arquivo ou lote"><select id="filter"><option value="">Todas as situações</option><option value="OPERANTE">Operantes</option><option value="INOPERANTE">Inoperantes</option></select><select id="order"><option>Ordem da planilha</option><option>Mais antigos primeiro</option><option>Mais recentes primeiro</option><option>Há 30 dias ou mais</option></select></div>
-<div id="slider" hidden><button id="prevCol" aria-label="Rolar para a esquerda">←</button><input type="range" id="slide" min="0" value="0" aria-label="Rolagem horizontal da tabela"><button id="nextCol" aria-label="Rolar para a direita">→</button></div>
 <div id="grid" tabindex="0" role="region" aria-label="Histórico de recursos hídricos"><table id="historyTable"><thead><tr><th>CÓDIGO</th><th>BAIRRO</th><th>LOGRADOURO</th><th>DATA SISGEO</th><th>SITUAÇÃO</th><th>IMPORTADO EM</th><th>ARQUIVO</th><th>LOTE</th><th></th></tr></thead><tbody id="list"></tbody></table></div><footer id="count">Acesse a base para consultar os registros.</footer></article></main>
 <dialog id="box"><button style="float:right;padding:6px 12px" onclick="box.close()">×</button><h2 id="title"></h2><section id="content" style="display:block"></section><p id="err" role="alert"></p></dialog>
 <script>
@@ -116,25 +105,7 @@ function render(){
  Array.from($('list').rows).forEach((tr,i)=>tr.onclick=()=>modal('Hidrante '+codigoTela(rows[i][0]),hist.filter(r=>codigoTela(r[0])===codigoTela(rows[i][0])).reverse().map(r=>'<div><b>'+esc(date(r[3]))+'</b>　'+tag(r[4])+'<br>'+esc(r[2])+' • '+esc(r[1])+'<small>Importado em '+esc(date(r[5]))+'<br>'+esc(r[6])+'<br>Lote '+esc(r[7])+'</small></div>').join('')))
  $('count').textContent=rows.length+' de '+all.length+' eventos • Selecione uma linha para consultar o histórico do código.'
 }
-const grid=$('grid'),slide=$('slide')
-function syncColumns(){
- const max=Math.max(0,grid.scrollWidth-grid.clientWidth)
- $('slider').hidden=max===0
- slide.max=max
- slide.value=Math.round(grid.scrollLeft)
- $('prevCol').disabled=grid.scrollLeft<=0.5
- $('nextCol').disabled=grid.scrollLeft>=max-0.5
-}
-slide.oninput=()=>{grid.scrollLeft=Number(slide.value)}
-grid.onscroll=syncColumns
-function shiftColumns(dir){
- grid.scrollBy({left:dir*Math.max(120,grid.clientWidth*0.6),behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})
-}
-$('prevCol').onclick=()=>shiftColumns(-1)
-$('nextCol').onclick=()=>shiftColumns(1)
-const resizeGrid=new ResizeObserver(syncColumns)
-resizeGrid.observe(grid)
-resizeGrid.observe($('historyTable'))
+const grid=$('grid')
 for(const id of ['filter','q','order'])$(id).oninput=()=>{render();grid.scrollTop=0}
 async function api(body){
  const r=await fetch('/api/rh',{method:'POST',headers:{Authorization:'Bearer '+pass,'Content-Type':'application/json'},body:JSON.stringify(body)})
