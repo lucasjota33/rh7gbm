@@ -1,0 +1,133 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>7º GBM • Recursos Hídricos</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f5f9;color:#152d47;font:15px system-ui}header{background:#102943;color:white}main,nav{width:min(1130px,92%);margin:auto}nav,.row,section{display:flex;align-items:center;gap:14px;flex-wrap:wrap}nav{padding:18px 0}nav b{letter-spacing:1px}nav span{color:#b3c9db}nav button,.push{margin-left:auto}h1{font-size:clamp(26px,4vw,37px);letter-spacing:-1px;margin:0}p,small{color:#5b7085}main>.row{margin:34px 0 20px}p{margin:5px 0}button,input,select{font:inherit;border:1px solid #dbe3ec;border-radius:9px;padding:12px;background:white;color:inherit;max-width:100%}button{cursor:pointer;font-weight:600}button:hover{filter:brightness(.94)}nav button{background:#213e59;border:none;padding:8px 14px}.primary{background:#125eca;color:white;border:0;padding:14px 20px}article,aside,dialog{background:white;border:1px solid #dfe6ee;border-radius:15px;box-shadow:0 4px 10px #16335705}aside{flex:1;padding:18px;color:#567;min-width:135px}strong{font-size:32px;display:block;color:#173655;margin-top:6px}article{overflow:hidden;margin:22px 0}article .row{padding:18px}input[type=search]{flex:1;min-width:180px}table{border-collapse:collapse;width:100%;text-align:left;white-space:nowrap}th,td{padding:16px 20px;border-top:1px solid #e8edf3}th{background:#f7f9fc;font-size:11px;letter-spacing:1px;color:#526982}tbody tr{cursor:pointer}tbody tr:hover{background:#f1f7ff}td:first-child{font-weight:700;color:#125eca}small{display:block;margin-top:4px}.tag{padding:6px 11px;border-radius:22px;font-size:13px;font-weight:600;background:#dcf6eb;color:#076348}.bad{background:#fee8e7;color:#ac302b}dialog{width:min(490px,94%);padding:26px;color:inherit}dialog::backdrop{background:#081b32aa}dialog input,dialog select,dialog .primary{width:100%;margin:10px 0}dialog div{padding:15px 0;line-height:1.65;border-top:1px solid #e3e9ef}h2{margin:6px 0 15px}#msg{color:#8e4215}footer{padding:16px 20px;border-top:1px solid #e8edf3;color:#576b81}button:disabled{opacity:.6} @media(max-width:730px){.push{width:100%}nav span{display:none}aside{padding:12px}section{gap:8px}article .row>*{width:100%}td,th{padding:13px}}
+</style>
+<header><nav><svg width="30" height="36" viewBox="0 0 32 38"><path fill="#5fbefa" d="M16 1Q2 17 2 23a14 14 0 0 0 28 0Q30 17 16 1"/><path fill="none" stroke="white" stroke-width="3" stroke-linecap="round" d="M9 23q0 6 6 7"/></svg><b>7º GBM</b><span> /　 Área operacional</span><button id="login">Acessar base</button></nav></header>
+<main><div class="row"><div><h1>Recursos hídricos</h1><p id="subtitle">Consulte a última atualização de cada hidrante.</p></div><button class="push" id="pdf" disabled>Exportar PDF</button><button class="primary" id="update">＋ Atualizar Recursos Hídricos</button></div>
+<section><aside>Hidrantes<strong>—</strong></aside><aside>Operantes<strong style="color:#087f60">—</strong></aside><aside>Inoperantes<strong style="color:#bf3937">—</strong></aside><aside>Há 30 dias ou mais<strong style="color:#a3610d">—</strong></aside></section>
+<p id="msg" role="status"></p>
+<article><div class="row"><input id="q" type="search" placeholder="Buscar código, bairro ou logradouro"><select id="filter"><option value="">Todas as situações</option><option value="OPERANTE">Operantes</option><option value="INOPERANTE">Inoperantes</option></select><select id="order"><option>Mais antigos primeiro</option><option>Mais recentes primeiro</option><option>Há 30 dias ou mais</option></select></div>
+<div style="overflow:auto"><table><thead><tr><th>CÓDIGO</th><th>BAIRRO</th><th>LOGRADOURO</th><th>DATA SISGEO</th><th>SITUAÇÃO</th><th></th></tr></thead><tbody id="list"></tbody></table></div><footer id="count">Acesse a base para consultar os registros.</footer></article></main>
+<dialog id="box"><button style="float:right;padding:6px 12px" onclick="box.close()">×</button><h2 id="title"></h2><section id="content" style="display:block"></section><p id="err" role="alert"></p></dialog>
+<script>
+const $=id=>document.getElementById(id),demo=location.protocol==='file:',esc=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
+let hist=[],pass=''
+const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Sao_Paulo'}).format(new Date())
+const age=x=>Math.round((Date.parse(today)-Date.parse(x.slice(0,10)))/86400000)
+const date=x=>x.slice(0,10).split('-').reverse().join('/')+(x.slice(11)==='00:00:00'?'':' '+x.slice(11))
+const tag=x=>'<span class="tag '+(x==='OPERANTE'?'':'bad')+'">● '+(x==='OPERANTE'?'Operante':'Inoperante')+'</span>'
+const norm=x=>x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')
+function modal(t,h){$('title').textContent=t;$('content').innerHTML=h;$('err').textContent='';$('box').showModal()}
+function report(rows,scope,stamp,example){
+ const objs=['','<< /Type /Catalog /Pages 2 0 R >>','','<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>','<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>']
+ const pages=[],op=rows.filter(r=>r[4]==='OPERANTE').length
+ const clean=s=>String(s).normalize('NFC').replace(/[–—]/g,'-').replace(/\s+/g,' ').replace(/[^\x20-\xff]/g,'?')
+ const wrap=(s,n)=>{let t=clean(s),a=[];while(t.length>n){let j=t.lastIndexOf(' ',n);if(j<1)j=n;a.push(t.slice(0,j));t=t.slice(j).trimStart()}return [...a,t]}
+ let out='',y=0
+ function txt(x,y,s,size=9,b=0,color='0.08 0.16 0.25'){
+ out+=color+' rg BT /F'+b+' '+size+' Tf '+x+' '+(595-y)+' Td ('+clean(s).replace(/[\\()]/g,'\\$&')+') Tj ET\n'}
+ function rect(x,y,w,h,c){out+=c+' rg '+x+' '+(595-y-h)+' '+w+' '+h+' re f\n'}
+ const xs=[28,106,240,495,603,693,814]
+ function start(){
+ out=''
+ txt(28,37,'7º GBM   /   Recursos hídricos',19,1)
+ txt(520,35,'Emissão: '+stamp+' (Brasília)',10)
+ txt(28,60,(example?'DEMONSTRAÇÃO  |  DADOS FICTÍCIOS     ':'')+scope,10,1)
+ txt(28,82,'Total: '+rows.length+'       Operantes: '+op+'       Inoperantes: '+(rows.length-op)+'       Há 30 dias ou mais: '+rows.filter(r=>age(r[3])>=30).length,11,1)
+ rect(28,95,786,24,'0.07 0.16 0.26')
+ ;['CÓDIGO','BAIRRO','LOGRADOURO','DATA SISGEO','SITUAÇÃO','ANOTAÇÕES'].forEach((s,i)=>txt(xs[i]+5,111,s,9,1,'1 1 1'))
+ y=119
+ }
+ start()
+ rows.forEach((r,j)=>{
+ const cols=[wrap(r[0],8),wrap(r[1],14),wrap(r[2],28),[r[3].slice(0,10).split('-').reverse().join('/'),r[3].slice(11)==='00:00:00'?'':r[3].slice(11)],[r[4]]]
+ let n=Math.max(...cols.map(c=>c.length))
+ while(n){
+ if(y+Math.min(394,Math.max(30,10+n*11))>514){pages.push(out);start()}
+ const take=Math.min(n,34),h=Math.max(30,10+take*11)
+ if(j%2)rect(28,y,786,h,'0.955 0.965 0.975')
+ xs.forEach(x=>rect(x,y,.45,h,'0.7 0.74 0.78'))
+ cols.forEach((c,i)=>c.splice(0,take).forEach((v,k)=>txt(xs[i]+5,y+14+k*11,v,9,i===0||i===4?1:0)))
+ y+=h;rect(28,y,786,.45,'0.7 0.74 0.78');n-=take
+ }
+ })
+ pages.push(out)
+ const ids=[]
+ pages.forEach((p,i)=>{
+ out=p
+ txt(28,544,'Responsável: ______________________________________      Assinatura: ______________________________________      Data: ____/____/______',10)
+ txt(28,570,'A data SISGEO corresponde à última atualização registrada para cada hidrante.',9)
+ txt(719,570,'Página '+(i+1)+' de '+pages.length,9,1)
+ const id=objs.length;ids.push(id+' 0 R')
+ objs.push('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 842 595] /Resources << /Font << /F0 3 0 R /F1 4 0 R >> >> /Contents '+(id+1)+' 0 R >>','<< /Length '+out.length+' >>\nstream\n'+out+'endstream')
+ })
+ objs[2]='<< /Type /Pages /Count '+ids.length+' /Kids ['+ids.join(' ')+'] >>'
+ let pdf='%PDF-1.4\n',xref='xref\n0 '+objs.length+'\n0000000000 65535 f \n'
+ for(let i=1;i<objs.length;i++){xref+=String(pdf.length).padStart(10,'0')+' 00000 n \n';pdf+=i+' 0 obj\n'+objs[i]+'\nendobj\n'}
+ pdf+=xref+'trailer\n<< /Size '+objs.length+' /Root 1 0 R >>\nstartxref\n'+pdf.length+'\n%%EOF'
+ return Uint8Array.from(pdf,c=>c.charCodeAt(0))
+}
+function downloadPDF(rows,scope){
+ const stamp=new Date().toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'})
+ const a=document.createElement('a')
+ a.href=URL.createObjectURL(new Blob([report(rows,scope,stamp,demo)],{type:'application/pdf'}))
+ a.download='RH7GBM_'+(demo?'DEMO_':'')+today+'.pdf'
+ document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)
+ $('box').close()
+}
+function render(){
+ const all=[...new Map(hist.map(r=>[r[0],r])).values()],op=all.filter(r=>r[4]==='OPERANTE').length
+ document.querySelectorAll('strong').forEach((e,i)=>e.textContent=[all.length,op,all.length-op,all.filter(r=>age(r[3])>=30).length][i])
+ const k=$('order').selectedIndex,rows=all.filter(r=>(!$('filter').value||r[4]===$('filter').value)&&norm(r.slice(0,3).join(' ')).includes(norm($('q').value.trim()))&&(k!==2||age(r[3])>=30)).sort((a,b)=>a[3].localeCompare(b[3])*(k===1?-1:1))
+ $('pdf').disabled=!all.length
+ $('pdf').onclick=()=>{
+ modal('Exportar PDF','<p>A4 horizontal • Situação atual e espaço para anotações.</p><button class="primary" id="visible">Lista filtrada ('+rows.length+')</button><button id="full">Base completa ('+all.length+')</button>')
+ $('visible').disabled=!rows.length
+ $('visible').onclick=()=>downloadPDF(rows,'Lista filtrada | '+($('filter').value||'Todas as situações')+(k===2?' | 30 dias ou mais':'')+($('q').value.trim()?' | Busca: '+$('q').value.trim().slice(0,32):''))
+ $('full').onclick=()=>downloadPDF(all.sort((a,b)=>a[3].localeCompare(b[3])),'Base completa | Mais antigos primeiro')
+ }
+ $('list').innerHTML=rows.map(r=>'<tr>'+r.slice(0,3).map(x=>'<td>'+esc(x)+'</td>').join('')+'<td>'+esc(date(r[3]))+'<small>'+ (age(r[3])?'Há '+age(r[3])+' dia(s)':'Hoje')+'</small></td><td>'+tag(r[4])+'</td><td><button>Histórico ›</button></td></tr>').join('')
+ Array.from($('list').rows).forEach((tr,i)=>tr.onclick=()=>modal('Hidrante '+rows[i][0],hist.filter(r=>r[0]===rows[i][0]).reverse().map(r=>'<div><b>'+esc(date(r[3]))+'</b>　'+tag(r[4])+'<br>'+esc(r[2])+' • '+esc(r[1])+'<small>Importado em '+esc(date(r[5]))+'<br>'+esc(r[6])+'</small></div>').join('')))
+ $('count').textContent=rows.length+' de '+all.length+' hidrantes • Selecione uma linha para ver o histórico.'
+}
+for(const id of ['filter','q','order'])$(id).oninput=render
+async function api(body){
+ const r=await fetch('/api/rh',{method:'POST',headers:{Authorization:'Bearer '+pass,'Content-Type':'application/json'},body:JSON.stringify(body)})
+ const data=await r.json()
+ if(data.erro)throw Error(data.erro)
+ return data
+}
+async function load(){hist=(await api({acao:'listar'})).hist;render();$('login').textContent='Recarregar base'}
+function action(id,fn){$(id).onclick=async e=>{const btn=e.currentTarget;btn.disabled=true;$('err').textContent='';try{await fn()}catch(ex){$('err').textContent=ex.message}finally{btn.disabled=false}}}
+$('login').onclick=()=>{
+ if(demo)return render()
+ modal('Acessar base','<input id="pwd" type="password" placeholder="Senha da equipe"><button class="primary" id="go">Consultar</button>')
+ action('go',async()=>{pass=$('pwd').value;await load();$('box').close()})
+}
+$('update').onclick=()=>{
+ if(!pass&&!demo)return $('login').click()
+ modal('Atualizar recursos','1. Selecione a situação<select id="type"><option value="">Escolher tipo de planilha</option><option value="OPERANTE">Hidrantes operantes</option><option value="INOPERANTE">Hidrantes inoperantes</option></select>2. Envie a planilha do SISGEO<input disabled type="file" accept=".xlsx" id="file"><button class="primary" id="preview">Conferir alterações</button>')
+ $('type').onchange=()=>{$('file').disabled=!$('type').value;$('file').value=''}
+ action('preview',async()=>{
+ if(demo)throw Error('Demonstração local. A importação exige conexão com a base.')
+ const f=$('file').files[0],tipo=$('type').value
+ if(!tipo||!f||!f.name.toLowerCase().endsWith('.xlsx')||f.size>3000000)throw Error('Escolha o tipo e um XLSX de até 3 MB.')
+ const arquivo=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result.split(',')[1]);r.onerror=()=>no(Error('Falha na leitura'));r.readAsDataURL(f)})
+ const b={tipo,arquivo,nome:f.name}
+ const {info:x,versao}=await api({...b,acao:'prever'})
+ modal('Conferir importação','<p>'+esc(f.name)+' • '+tipo+'</p><div>'+x.novos+' novos • '+x.alterados+' alterados<br>'+x.iguais+' iguais • '+x.antigos+' anteriores ignorados</div><p>'+x.empates+' alterações com a mesma data. Ao confirmar, prevalece o arquivo enviado. Códigos ausentes serão mantidos.</p><button id="save" class="primary">Confirmar atualização</button>')
+ $('save').disabled=!(x.novos+x.alterados)
+ action('save',async()=>{
+ await api({...b,acao:'salvar',versao});$('box').close();$('msg').textContent=(x.novos+x.alterados)+' registros gravados.'
+ try{await load()}catch{$('msg').textContent+=' Recarregue a base para conferir.'}
+ })
+ })
+}
+if(demo){
+ $('subtitle').textContent='Demonstração local • Dados fictícios';$('login').textContent='Demonstração'
+ ;[61,43,31,18,7,1,0].forEach((n,i)=>{
+ const d=new Date(Date.parse(today)-n*86400000).toISOString().slice(0,10)
+ hist.push(['H-0'+[61,24,17,32,48,61,12][i],['Centro','Alcântara','Neves'][i%3],['Rua do Porto','Rua das Flores','Rua do Sol','Praça Central','Rua da Ponte','Rua do Porto','Rua da Estação'][i],d+' 00:00:00',[0,1,4].includes(i)?'INOPERANTE':'OPERANTE',d+' 14:20:00','Exemplo.xlsx'])})
+ hist[5][1]='Centro';render()
+}else $('login').click()
+</script></html>
