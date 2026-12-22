@@ -80,13 +80,16 @@ function downloadPDF(rows,scope){
  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)
  $('box').close()
 }
+function codigoTela(valor){
+ return String(valor).replace(/(?:\s|&nbsp;)+RECURSO\s+H[IÍ]DRICO\s+SEM\s+ATUALIZA[CÇ][AÃ]O\s+NOS\s+[UÚ]LTIMOS\s+365\s+DIAS.*$/iu,'').trim()
+}
 function render(){
  const all=hist.filter(r=>r[0])
 
- const k=$('order').selectedIndex,rows=all.filter(r=>(!$('filter').value||r[4]===$('filter').value)&&norm([r[0],r[1],r[2],r[6],r[7]].join(' ')).includes(norm($('q').value.trim()))&&(k!==3||age(r[3])>=30))
+ const k=$('order').selectedIndex,rows=all.filter(r=>(!$('filter').value||r[4]===$('filter').value)&&norm([codigoTela(r[0]),r[1],r[2],r[6],r[7]].join(' ')).includes(norm($('q').value.trim()))&&(k!==3||age(r[3])>=30))
  if(k)rows.sort((a,b)=>a[3].localeCompare(b[3])*(k===2?-1:1))
  const op=rows.filter(r=>r[4]==='OPERANTE').length
- document.querySelectorAll('strong').forEach((e,i)=>e.textContent=[rows.length,op,rows.length-op,new Set(rows.map(r=>r[0])).size][i])
+ document.querySelectorAll('strong').forEach((e,i)=>e.textContent=[rows.length,op,rows.length-op,new Set(rows.map(r=>codigoTela(r[0]))).size][i])
  $('pdf').disabled=!all.length
  $('pdf').onclick=()=>{
  modal('Exportar histórico','<p>A4 horizontal • Uma linha por evento, com espaço para anotações.</p><button class="primary" id="full">Histórico completo ('+all.length+')</button><button id="visible">Eventos exibidos ('+rows.length+')</button>')
@@ -94,8 +97,8 @@ function render(){
  $('visible').onclick=()=>downloadPDF(rows,'Lista filtrada | '+($('filter').value||'Todas as situações')+(k===3?' | 30 dias ou mais':'')+($('q').value.trim()?' | Busca: '+$('q').value.trim().slice(0,18):''))
  $('full').onclick=()=>downloadPDF(all,'Histórico completo | Ordem da planilha Eventos_RH')
  }
- $('list').innerHTML=rows.map(r=>'<tr>'+r.slice(0,3).map(x=>'<td>'+esc(x)+'</td>').join('')+'<td>'+esc(date(r[3]))+'<small>'+ (age(r[3])?'Há '+age(r[3])+' dia(s)':'Hoje')+'</small></td><td>'+tag(r[4])+'</td><td>'+esc(date(r[5]))+'</td><td>'+esc(r[6])+'</td><td>'+esc(r[7])+'</td><td><button>Ver por código ›</button></td></tr>').join('')
- Array.from($('list').rows).forEach((tr,i)=>tr.onclick=()=>modal('Hidrante '+rows[i][0],hist.filter(r=>r[0]===rows[i][0]).reverse().map(r=>'<div><b>'+esc(date(r[3]))+'</b>　'+tag(r[4])+'<br>'+esc(r[2])+' • '+esc(r[1])+'<small>Importado em '+esc(date(r[5]))+'<br>'+esc(r[6])+'<br>Lote '+esc(r[7])+'</small></div>').join('')))
+ $('list').innerHTML=rows.map(r=>'<tr>'+[codigoTela(r[0]),r[1],r[2]].map(x=>'<td>'+esc(x)+'</td>').join('')+'<td>'+esc(date(r[3]))+'<small>'+ (age(r[3])?'Há '+age(r[3])+' dia(s)':'Hoje')+'</small></td><td>'+tag(r[4])+'</td><td>'+esc(date(r[5]))+'</td><td>'+esc(r[6])+'</td><td>'+esc(r[7])+'</td><td><button>Ver por código ›</button></td></tr>').join('')
+ Array.from($('list').rows).forEach((tr,i)=>tr.onclick=()=>modal('Hidrante '+codigoTela(rows[i][0]),hist.filter(r=>codigoTela(r[0])===codigoTela(rows[i][0])).reverse().map(r=>'<div><b>'+esc(date(r[3]))+'</b>　'+tag(r[4])+'<br>'+esc(r[2])+' • '+esc(r[1])+'<small>Importado em '+esc(date(r[5]))+'<br>'+esc(r[6])+'<br>Lote '+esc(r[7])+'</small></div>').join('')))
  $('count').textContent=rows.length+' de '+all.length+' eventos • Selecione uma linha para consultar o histórico do código.'
 }
 for(const id of ['filter','q','order'])$(id).oninput=render
