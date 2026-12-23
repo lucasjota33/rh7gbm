@@ -1,69 +1,177 @@
-<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SSMT — 7º GBM</title><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="https://unpkg.com/lucide@latest"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script><style>
-:root{--ink:#1c1917;--muted:#78716c;--line:#e7e5e4;--bg:#fafaf9;--red:#b91c1c;--red-dark:#991b1b}*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:var(--bg);color:var(--ink)}button,input,select,textarea{font:inherit;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:white;color:var(--ink)}button{cursor:pointer}button:disabled{opacity:.5;cursor:not-allowed}button:hover{background:#f5f5f4}.primary{background:var(--red);color:white;border-color:var(--red)}.primary:hover{background:var(--red-dark)}input,select,textarea{width:100%}label{display:block;font-size:13px;font-weight:600;margin-bottom:6px}header{background:var(--ink);color:white;padding:16px 24px;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:80px}.brand{display:flex;align-items:center;gap:12px}.logo{width:40px;height:40px;border-radius:12px;background:var(--red);color:white;display:grid;place-items:center}h1{font-size:17px;margin:0}.sub{font-size:12px;color:#a8a29e;margin:2px 0}main{max-width:1100px;margin:auto;padding:24px}.bar,.card-head,.actions{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.bar{margin-bottom:20px}.bar h2{margin:0}.bar p{color:var(--muted);font-size:13px;margin:4px 0}.actions{justify-content:flex-start;gap:8px}.actions input{width:170px}.card{background:white;border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:14px}.card h3{margin:0}.pill{font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px;white-space:nowrap}.s-em_dia{background:#d1fae5;color:#065f46}.s-proxima{background:#fef3c7;color:#92400e}.s-vencida{background:#fee2e2;color:#991b1b}.s-os_aberta{background:#e0f2fe;color:#075985}.s-os_agendada{background:#ede9fe;color:#5b21b6}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:16px}.stat span{display:block;font-size:11px;text-transform:uppercase;color:var(--muted)}.stat strong{font-size:14px}.track{height:8px;background:#f5f5f4;border-radius:999px;overflow:hidden;margin-top:16px}.track div{height:100%;background:var(--red)}.note{font-size:13px;white-space:pre-line}.icon{padding:6px;border:0;background:transparent}.icon svg,.ui-icon{width:17px;height:17px;vertical-align:middle}.empty{padding:40px;text-align:center;border:2px dashed var(--line);border-radius:16px;color:var(--muted)}.modal{position:fixed;inset:0;background:#1c191780;display:flex;align-items:center;justify-content:center;padding:16px;z-index:50}.sheet{background:white;border-radius:18px;width:100%;max-width:640px;max-height:92vh;overflow:auto;padding:22px}.form{display:grid;grid-template-columns:1fr 1fr;gap:14px}.full{grid-column:1/-1}.login{max-width:400px;margin:10vh auto;background:white;border:1px solid var(--line);border-radius:18px;padding:28px}.login input{margin-bottom:14px}.err,.ok{padding:12px;border-radius:10px;margin-bottom:14px;background:#fee2e2;color:#991b1b}.ok{background:#d1fae5;color:#065f46}.link{background:none;border:0;color:var(--red);text-decoration:underline}.print{display:none}table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:8px;border-bottom:1px solid var(--line);text-align:left}th{background:#f5f5f4} @media print{.screen{display:none!important}.print{display:block!important}tr{break-inside:avoid}}@media(max-width:640px){.grid,.form{grid-template-columns:1fr 1fr}main{padding:16px}.login{margin:5vh 12px}.form{grid-template-columns:1fr}}
-</style></head><body><div id="screen" class="screen"></div><div id="print" class="print"></div><script>
-const SUPABASE_URL='https://ufqkvgxldpehbhxfsfuw.supabase.co',SUPABASE_ANON_KEY='sb_publishable_t_Pn88MWAyOKNf89oFGjXQ_XDibOVAJ';
-const screen=document.getElementById('screen'),printArea=document.getElementById('print');
-const authStorage={getItem(k){return localStorage.getItem('lembrar_acesso')==='false'?sessionStorage.getItem(k):localStorage.getItem(k)??sessionStorage.getItem(k)},setItem(k,v){const remember=localStorage.getItem('lembrar_acesso')!=='false';(remember?sessionStorage:localStorage).removeItem(k);(remember?localStorage:sessionStorage).setItem(k,v)},removeItem(k){localStorage.removeItem(k);sessionStorage.removeItem(k)}};
-const sb=supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{auth:{storage:authStorage,persistSession:true,autoRefreshToken:true}});
-const STATUS={em_dia:'Em dia',proxima:'Revisão próxima',vencida:'Vencida',os_aberta:'OS aberta',os_agendada:'OS agendada'},DEFAULT_SERVICOS='Troca de óleo, filtro de óleo, filtro de ar, filtro de combustível e filtro do ar-condicionado.';
-const state={user:null,month:mesAtual(),items:[],editing:null,open:false,error:'',loading:false,fechado:false,importacao:null};
-function mesAtual(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')}
-function mesAnterior(ym){const [y,m]=ym.split('-').map(Number),d=new Date(y,m-2,1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')}
-function mesLabel(ym){return new Date(ym+'-01T12:00:00').toLocaleDateString('pt-BR',{month:'long',year:'numeric'})}
-function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function normalizarTexto(v){return String(v??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/[^A-Z0-9]/g,'')}
-function km(n){return n==null||n===''?'—':Number(n).toLocaleString('pt-BR')+' km'}
-function icons(){if(window.lucide)lucide.createIcons()}
-let modoCadastro=false;
-function renderLogin(){screen.innerHTML=`<div class="login"><div class="brand"><div class="logo"><i data-lucide="shield"></i></div><div><h1>SSMT — 7º GBM</h1><p class="sub">Gestão de viaturas e condutores</p></div></div><h2>${modoCadastro?'Criar conta':'Entrar'}</h2>${state.error?`<div class="err">${esc(state.error)}</div>`:''}<form id="auth"><label>E-mail</label><input type="email" name="email" required autocomplete="email"><label>Senha</label><input type="password" name="senha" minlength="6" required autocomplete="current-password"><label><input type="checkbox" name="lembrar" style="width:auto" ${localStorage.getItem('lembrar_acesso')!=='false'?'checked':''}> Lembrar meu acesso</label><button class="primary" style="width:100%" ${state.loading?'disabled':''}>${state.loading?'Aguarde...':modoCadastro?'Criar conta':'Entrar'}</button></form><button class="link" id="toggle">${modoCadastro?'Já tenho conta':'Primeiro acesso? Criar conta'}</button></div>`;icons();document.getElementById('toggle').onclick=()=>{modoCadastro=!modoCadastro;state.error='';renderLogin()};document.getElementById('auth').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);localStorage.setItem('lembrar_acesso',String(f.has('lembrar')));state.loading=true;state.error='';renderLogin();try{const credentials={email:f.get('email').trim(),password:f.get('senha')};const {data,error}=await (modoCadastro?sb.auth.signUp(credentials):sb.auth.signInWithPassword(credentials));if(error)throw error;if(!data.session){alert('Confirme seu e-mail antes de entrar.');modoCadastro=false;return}state.user=data.user;await carregar()}catch(err){state.error=err.message}finally{state.loading=false;if(!state.user)renderLogin()}}}
-let vehicleSeq=0;
-async function carregar(){const seq=++vehicleSeq,uid=state.user?.id,month=state.month;if(!uid)return;state.loading=true;state.error='';state.items=[];state.fechado=false;render();try{const [a,b]=await Promise.all([sb.from('revisoes').select('*').eq('user_id',uid).eq('mes',month).order('viatura'),sb.from('meses_fechados').select('mes').eq('user_id',uid).eq('mes',month).limit(1)]);if(seq!==vehicleSeq||state.user?.id!==uid)return;if(a.error||b.error)throw a.error||b.error;state.items=a.data||[];state.fechado=!!b.data?.length}catch(e){if(seq===vehicleSeq)state.error=e.message}finally{if(seq===vehicleSeq&&state.user?.id===uid){state.loading=false;render()}}}
-async function salvar(d){if(state.fechado||state.loading)return;const p={mes:d.mes,viatura:d.viatura,ultima_km:d.ultima_km===''?null:Number(d.ultima_km),ultima_data:d.ultima_data||null,proxima_km:d.proxima_km===''?null:Number(d.proxima_km),hodometro:d.hodometro===''?null:Number(d.hodometro),status:d.status,situacao:d.situacao||null,servicos:d.servicos||null};const uid=state.user.id;if(p.mes!==state.month){const f=await sb.from('meses_fechados').select('mes').eq('user_id',uid).eq('mes',p.mes);if(f.error||f.data.length)return alert('Mês de destino fechado ou indisponível.')}const {error}=await(d.id?sb.from('revisoes').update(p).eq('id',d.id).eq('user_id',uid):sb.from('revisoes').insert({...p,user_id:uid}));if(error)return alert(error.message);state.open=false;state.editing=null;state.month=p.mes;await carregar()}
-async function excluir(r){if(state.fechado||!confirm('Remover '+r.viatura+'?'))return;const {error}=await sb.from('revisoes').delete().eq('id',r.id).eq('user_id',state.user.id);if(error)alert(error.message);else carregar()}
-async function alternarFechado(){if(state.loading||state.error)return;const uid=state.user.id;const month=state.month;if(!state.fechado&&!confirm('Fechar '+mesLabel(month)+'?'))return;const {error}=await(state.fechado?sb.from('meses_fechados').delete().eq('mes',month).eq('user_id',uid):sb.from('meses_fechados').insert({mes:month,user_id:uid}));if(error)alert(error.message);else carregar()}
-async function copiarMesAnterior(){if(state.fechado||state.loading||state.items.length)return;const uid=state.user.id,month=state.month;const {data,error}=await sb.from('revisoes').select('*').eq('user_id',uid).eq('mes',mesAnterior(month));if(error)return alert(error.message);if(!data.length)return alert('Nenhuma viatura no mês anterior.');if(!confirm('Copiar '+data.length+' viaturas?'))return;const result=await sb.from('revisoes').insert(data.map(r=>Object.fromEntries(['mes','user_id','viatura','ultima_km','ultima_data','proxima_km','hodometro','status','situacao','servicos'].map(k=>[k,k==='mes'?month:k==='user_id'?uid:r[k]]))));if(result.error)alert(result.error.message);else carregar()}
-function parseOdometro(v){if(v==null||v==='')return null;if(typeof v==='number')return Number.isFinite(v)&&v>=0?Math.round(!Number.isInteger(v)&&v<10000?v*1000:v):null;const s=String(v).replace(/[^\d]/g,'');return s&&Number.isSafeInteger(+s)?+s:null}
-async function importarSisgeo(file){if(!file||state.loading||state.fechado)return;try{const wb=XLSX.read(await file.arrayBuffer(),{type:'array'}),lines=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:null,raw:true});let a=-1,b=-1;const idx=lines.findIndex(row=>{const h=row.map(normalizarTexto);a=h.findIndex(x=>['VIATURA','PREFIXO','IDENTIFICACAO'].includes(x));b=h.findIndex(x=>['ODOMETRO','HODOMETRO','QUILOMETRAGEM','KM'].includes(x));return a>=0&&b>=0});if(idx<0)throw Error('Cabeçalhos Viatura e Odômetro não encontrados.');const map=new Map(state.items.map(r=>[normalizarTexto(r.viatura),r])),seen=new Set(),rows=[],ignored=[];for(const line of lines.slice(idx+1)){if(!line[a])continue;const r=map.get(normalizarTexto(line[a])),novo=parseOdometro(line[b]);if(!r||novo==null||seen.has(r.id)){ignored.push(String(line[a]));continue}seen.add(r.id);rows.push({r,novo})}state.importacao={rows,ignored,missing:state.items.filter(r=>!seen.has(r.id)).map(r=>r.viatura)};render()}catch(e){alert(e.message)}}
-function importacaoHtml(){const i=state.importacao;if(!i)return '';return `<div class="modal"><div class="sheet"><h3>Conferir hodômetros</h3><p>${esc(mesLabel(state.month))}. Hodômetros menores ficam desmarcados.</p><div style="overflow:auto"><table><thead><tr><th></th><th>Viatura</th><th>Atual</th><th>Novo</th></tr></thead><tbody>${i.rows.map(({r,novo},j)=>`<tr><td><input type="checkbox" data-imp="${j}" ${novo>(r.hodometro??-1)?'checked':''} ${novo===r.hodometro?'disabled':''}></td><td>${esc(r.viatura)}</td><td>${km(r.hodometro)}</td><td>${km(novo)}</td></tr>`).join('')}</tbody></table></div><p>Ignoradas: ${esc(i.ignored.join(', ')||'nenhuma')}</p><p>Ausentes: ${esc(i.missing.join(', ')||'nenhuma')}</p><button class="primary" id="confirmar-importacao">Atualizar selecionados</button> <button id="cancelar-importacao">Cancelar</button></div></div>`}
-async function confirmarImportacao(){if(state.fechado||!state.importacao)return;const selected=[...screen.querySelectorAll('[data-imp]:checked')].map(b=>state.importacao.rows[+b.dataset.imp]);if(!selected.length||!confirm('Atualizar '+selected.length+' hodômetros?'))return;document.getElementById('confirmar-importacao').disabled=true;let count=0;const errors=[];for(const {r,novo} of selected){const {error}=await sb.from('revisoes').update({hodometro:novo}).eq('id',r.id).eq('user_id',state.user.id).eq('mes',state.month);if(error)errors.push(r.viatura+': '+error.message);else count++}state.importacao=null;await carregar();alert(count+' viaturas atualizadas. '+errors.join('\n'))}
-function render(){if(!state.user){renderLogin();return}const blocked=state.loading||!!state.error;const cards=state.items.map(r=>{const p=r.proxima_km> (r.ultima_km||0)&&r.hodometro!=null?Math.max(0,Math.min(100,100*(r.hodometro-(r.ultima_km||0))/(r.proxima_km-(r.ultima_km||0)))):null;return `<div class="card"><div class="card-head"><div><h3>${esc(r.viatura)}</h3><span class="pill s-${esc(r.status)}">${STATUS[r.status]||'Em dia'}</span></div>${state.fechado||blocked?'':`<div><button class="icon" data-edit="${esc(r.id)}" title="Editar"><i data-lucide="pencil"></i></button><button class="icon" data-del="${esc(r.id)}" title="Excluir"><i data-lucide="trash-2"></i></button></div>`}</div><div class="grid">${[['Última revisão',km(r.ultima_km)+(r.ultima_data?' · '+esc(r.ultima_data):'')],['Próxima revisão',km(r.proxima_km)],['Hodômetro atual',km(r.hodometro)],['Restante',r.proxima_km!=null&&r.hodometro!=null?km(r.proxima_km-r.hodometro):'—']].map(([k,v])=>`<div class="stat"><span>${k}</span><strong>${v}</strong></div>`).join('')}</div>${p===null?'':`<div class="track"><div style="width:${p}%"></div></div>`}${r.situacao?`<p class="note"><b>Situação:</b> ${esc(r.situacao)}</p>`:''}${r.servicos?`<p class="note"><b>Próxima revisão:</b> ${esc(r.servicos)}</p>`:''}</div>`}).join('');screen.innerHTML=`<header><div class="brand"><div class="logo"><i data-lucide="shield"></i></div><div><h1>SSMT — 7º GBM</h1><p class="sub">Controle de viaturas</p></div></div><button id="sair">Sair</button></header><main>${state.error?`<div class="err">${esc(state.error)} <button id="retry">Tentar novamente</button></div>`:''}${state.fechado?'<div class="ok">Mês fechado — alterações bloqueadas.</div>':''}<div class="bar"><div><h2>${mesLabel(state.month)}</h2><p>${state.items.length} viatura(s)</p></div><div class="actions"><input type="month" id="mes" value="${state.month}"><button id="fechar" ${blocked?'disabled':''}>${state.fechado?'Reabrir mês':'Fechar mês'}</button>${!state.fechado&&!blocked&&!state.items.length?'<button id="copiar">Copiar mês anterior</button>':''}<button id="imprimir" ${blocked||!state.items.length?'disabled':''}><i class="ui-icon" data-lucide="printer"></i> Imprimir</button>${state.fechado||blocked?'':'<button id="importar-sisgeo"><i class="ui-icon" data-lucide="upload"></i> Importar Hodômetro</button><input type="file" id="arquivo-sisgeo" accept=".xlsx,.xls,.csv" hidden><button class="primary" id="nova">Adicionar</button>'}</div></div>${state.loading?'Carregando...':cards||'<div class="empty">Nenhuma viatura registrada neste mês.</div>'}</main>${state.open?formHtml():''}${importacaoHtml()}`;icons();const on=(id,fn)=>{const b=document.getElementById(id);if(b)b.onclick=fn};on('sair',async()=>{await sb.auth.signOut();state.user=null;state.items=[];state.open=false;state.editing=null;state.importacao=null;state.error='';render()});document.getElementById('mes').onchange=e=>{state.month=e.target.value||mesAtual();state.open=false;state.importacao=null;carregar()};on('retry',carregar);on('fechar',alternarFechado);on('copiar',copiarMesAnterior);on('imprimir',()=>{renderPrint();window.print()});on('nova',()=>{state.editing=null;state.open=true;render()});on('importar-sisgeo',()=>document.getElementById('arquivo-sisgeo').click());const f=document.getElementById('arquivo-sisgeo');if(f)f.onchange=()=>importarSisgeo(f.files[0]);on('confirmar-importacao',confirmarImportacao);on('cancelar-importacao',()=>{state.importacao=null;render()});screen.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>{state.editing=state.items.find(r=>r.id===b.dataset.edit);state.open=true;render()});screen.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>excluir(state.items.find(r=>r.id===b.dataset.del)));if(state.open){on('cancelar',()=>{state.open=false;state.editing=null;render()});document.getElementById('form').onsubmit=async e=>{e.preventDefault();const button=e.target.querySelector('[type=submit]');button.disabled=true;try{await salvar({...Object.fromEntries(new FormData(e.target)),id:state.editing?.id})}finally{button.disabled=false}}}}
-function formHtml(){const r=state.editing||{mes:state.month,status:'em_dia',servicos:DEFAULT_SERVICOS};return `<div class="modal"><div class="sheet"><h3>${r.id?'Editar':'Nova'} viatura</h3><form class="form" id="form">${[['mes','Mês','month'],['viatura','Viatura','text'],['ultima_km','Última revisão (km)','number'],['ultima_data','Quando (mês/ano)','text'],['proxima_km','Próxima revisão (km)','number'],['hodometro','Hodômetro atual (km)','number']].map(([k,l,t])=>`<div><label>${l}</label><input name="${k}" type="${t}" value="${esc(r[k])}" ${['mes','viatura'].includes(k)?'required':''}></div>`).join('')}<div class="full"><label>Situação</label><select name="status">${Object.entries(STATUS).map(([k,v])=>`<option value="${k}" ${r.status===k?'selected':''}>${v}</option>`).join('')}</select></div><div class="full"><label>Detalhes da situação</label><textarea name="situacao" rows="3">${esc(r.situacao)}</textarea></div><div class="full"><label>Manutenções da próxima revisão</label><textarea name="servicos" rows="3">${esc(r.servicos)}</textarea></div><div class="full"><button class="primary" type="submit">Salvar</button> <button type="button" id="cancelar">Cancelar</button></div></form></div></div>`}
-function renderPrint(){printArea.innerHTML=`<h1>SSMT — Controle de Revisão Periódica de Viaturas</h1><p>${esc(mesLabel(state.month))} · Emitido em ${new Date().toLocaleDateString('pt-BR')}</p><p>${state.items.length} viaturas · ${state.items.filter(r=>r.status==='em_dia').length} em dia · ${state.items.filter(r=>['proxima','vencida'].includes(r.status)).length} próximas/vencidas · ${state.items.filter(r=>r.status==='os_aberta').length} OS abertas</p><table><thead><tr><th>Viatura</th><th>Última revisão</th><th>Próxima revisão</th><th>Hodômetro</th><th>Situação</th></tr></thead><tbody>${state.items.map(r=>`<tr><td>${esc(r.viatura)}</td><td>${km(r.ultima_km)} ${esc(r.ultima_data)}</td><td>${km(r.proxima_km)}</td><td>${km(r.hodometro)}</td><td>${esc(STATUS[r.status])} ${esc(r.situacao)}</td></tr>`).join('')}</tbody></table>`}
-</script><script>
-/* SSMT — módulo CNH. Carregar após as funções originais e antes de iniciar(). */
-const cnhState={page:'viaturas',rows:[],filter:'',query:'',category:'',seq:0};
-const originalRender=render;
-const camposCNH={militar:'Militar',rg:'RG',qualificacoes:'Qualificações',cursos:'Cursos',cnh:'CNH',id_funcional:'ID Funcional',categoria:'Categoria',validade:'Validade'};
-const cssCNH=document.createElement('style');
-cssCNH.textContent=`[hidden]{display:none!important}.ssmt-menu{display:flex;flex-direction:column;gap:8px;position:fixed;top:80px;left:0;bottom:0;width:210px;background:#242120;padding:16px;z-index:10}.ssmt-menu button{display:flex;align-items:center;gap:8px;background:transparent;color:white;border:0;text-align:left}.ssmt-menu button.active{background:#b91c1c}.ssmt-menu svg{width:18px}.ssmt-menu~main{margin-left:210px;max-width:1100px}.cnh-table{width:100%;border-collapse:collapse;font-size:13px}.cnh-table td,.cnh-table th{padding:10px;border-bottom:1px solid var(--line);text-align:left}.cnh-tools{display:flex;gap:8px;flex-wrap:wrap}.cnh-tools>*{flex:1;min-width:120px}@media(max-width:760px){.ssmt-menu{position:static;width:auto;flex-direction:row;padding:8px}.ssmt-menu~main{margin-left:auto}.ssmt-menu button{flex:1}}`;
-document.head.append(cssCNH);
-function menuCNH(){
- const main=screen.querySelector('main'); if(!main)return;
- const nav=document.createElement('nav');nav.className='ssmt-menu';
- nav.innerHTML=`<button data-page="viaturas" class="${cnhState.page==='viaturas'?'active':''}"><i data-lucide="truck"></i> Viaturas</button><button data-page="cnh" class="${cnhState.page==='cnh'?'active':''}"><i data-lucide="contact"></i> Controle de CNH</button>`;
- main.before(nav);nav.querySelectorAll('button').forEach(b=>b.onclick=()=>{cnhState.page=b.dataset.page;if(cnhState.page==='cnh'){cnhState.rows=[];renderCNH('Carregando condutores...');document.getElementById('cnh-import').disabled=true;document.getElementById('cnh-new').disabled=true;loadCNH();}else carregar();});
- if(window.lucide)lucide.createIcons();
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>7º GBM • Recursos Hídricos</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f5f9;color:#152d47;font:15px system-ui}header{background:#102943;color:white}main,nav{width:min(1130px,92%);margin:auto}nav,.row,section{display:flex;align-items:center;gap:14px;flex-wrap:wrap}nav{padding:18px 0}nav b{letter-spacing:1px}nav span{color:#b3c9db}nav button,.push{margin-left:auto}h1{font-size:clamp(26px,4vw,37px);letter-spacing:-1px;margin:0}p,small{color:#5b7085}main>.row{margin:34px 0 20px}p{margin:5px 0}button,input,select{font:inherit;border:1px solid #dbe3ec;border-radius:9px;padding:12px;background:white;color:inherit;max-width:100%}button{cursor:pointer;font-weight:600}button:hover{filter:brightness(.94)}nav button{background:#213e59;border:none;padding:8px 14px}.primary{background:#125eca;color:white;border:0;padding:14px 20px}article,aside,dialog{background:white;border:1px solid #dfe6ee;border-radius:15px;box-shadow:0 4px 10px #16335705}aside{flex:1;padding:18px;color:#567;min-width:135px}strong{font-size:32px;display:block;color:#173655;margin-top:6px}article{overflow:hidden;margin:22px 0}article .row{padding:18px}input[type=search]{flex:1;min-width:180px}table{border-collapse:collapse;width:100%;text-align:left;white-space:nowrap}th,td{padding:16px 20px;border-top:1px solid #e8edf3}th{background:#f7f9fc;font-size:11px;letter-spacing:1px;color:#526982}tbody tr{cursor:pointer}tbody tr:hover{background:#f1f7ff}td:first-child{font-weight:700;color:#125eca}small{display:block;margin-top:4px}.tag{padding:6px 11px;border-radius:22px;font-size:13px;font-weight:600;background:#dcf6eb;color:#076348}.bad{background:#fee8e7;color:#ac302b}dialog{width:min(490px,94%);padding:26px;color:inherit}dialog::backdrop{background:#081b32aa}dialog input,dialog select,dialog .primary{width:100%;margin:10px 0}dialog div{padding:15px 0;line-height:1.65;border-top:1px solid #e3e9ef}h2{margin:6px 0 15px}#msg{color:#8e4215}footer{padding:16px 20px;border-top:1px solid #e8edf3;color:#576b81}button:disabled{opacity:.6} @media(max-width:730px){.push{width:100%}nav span{display:none}aside{padding:12px}section{gap:8px}article .row>*{width:100%}td,th{padding:13px}}
+main{width:min(1550px,96%)}td,th{padding:13px 10px}td:nth-child(7),td:nth-child(8){white-space:normal;overflow-wrap:anywhere;min-width:125px;max-width:210px;font-size:13px}td:nth-child(3){white-space:normal;min-width:155px}
+#grid{overflow:auto;max-height:62vh;max-height:62dvh;scrollbar-color:#849bb4 #edf2f7}
+#grid table{border-collapse:separate;border-spacing:0}
+#grid th{position:sticky;top:0;z-index:2;box-shadow:0 1px #dce4ec}
+</style>
+<header><nav><svg width="30" height="36" viewBox="0 0 32 38"><path fill="#5fbefa" d="M16 1Q2 17 2 23a14 14 0 0 0 28 0Q30 17 16 1"/><path fill="none" stroke="white" stroke-width="3" stroke-linecap="round" d="M9 23q0 6 6 7"/></svg><b>7º GBM</b><span> /　 Barra Mansa</span><button id="login">Acessar base</button></nav></header>
+<main><div class="row"><div><h1>Histórico de recursos hídricos</h1><p id="subtitle">Eventos_RH • Uma linha por alteração registrada.</p></div><button class="push" id="pdf" disabled>Exportar PDF</button><button class="primary" id="update">＋ Atualizar Recursos Hídricos</button></div>
+<section><aside>Eventos exibidos<strong>—</strong></aside><aside>Eventos operantes<strong style="color:#087f60">—</strong></aside><aside>Eventos inoperantes<strong style="color:#bf3937">—</strong></aside><aside>Hidrantes distintos<strong>—</strong></aside></section>
+<p id="msg" role="status"></p>
+<article><div class="row"><input id="q" type="search" placeholder="Código, endereço, arquivo ou lote"><select id="filter"><option value="">Todas as situações</option><option value="OPERANTE">Operantes</option><option value="INOPERANTE">Inoperantes</option></select><select id="order"><option>Ordem da planilha</option><option>Mais antigos primeiro</option><option>Mais recentes primeiro</option><option>Há 30 dias ou mais</option></select></div>
+<div id="grid" tabindex="0" role="region" aria-label="Histórico de recursos hídricos"><table id="historyTable"><thead><tr><th>CÓDIGO</th><th>BAIRRO</th><th>LOGRADOURO</th><th>DATA SISGEO</th><th>SITUAÇÃO</th><th>IMPORTADO EM</th><th>ARQUIVO</th><th>LOTE</th><th></th></tr></thead><tbody id="list"></tbody></table></div><footer id="count">Acesse a base para consultar os registros.</footer></article></main>
+<dialog id="box"><button style="float:right;padding:6px 12px" onclick="box.close()">×</button><h2 id="title"></h2><section id="content" style="display:block"></section><p id="err" role="alert"></p></dialog>
+<script>
+const $=id=>document.getElementById(id),demo=location.protocol==='file:',esc=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
+let hist=[],pass=''
+const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Sao_Paulo'}).format(new Date())
+const age=x=>Math.round((Date.parse(today)-Date.parse(x.slice(0,10)))/86400000)
+const date=x=>x.slice(0,10).split('-').reverse().join('/')+(x.slice(11)==='00:00:00'?'':' '+x.slice(11))
+const tag=x=>'<span class="tag '+(x==='OPERANTE'?'':'bad')+'">● '+(x==='OPERANTE'?'Operante':'Inoperante')+'</span>'
+const norm=x=>x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')
+function modal(t,h){$('title').textContent=t;$('content').innerHTML=h;$('err').textContent='';$('box').showModal()}
+function report(rows,scope,stamp,example){
+ const objs=['','<< /Type /Catalog /Pages 2 0 R >>','','<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>','<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>']
+ const pages=[],op=rows.filter(r=>r[4]==='OPERANTE').length
+ const clean=s=>String(s).normalize('NFC').replace(/[–—]/g,'-').replace(/\s+/g,' ').replace(/[^\x20-\xff]/g,'?')
+ const wrap=(s,n)=>{let t=clean(s),a=[];while(t.length>n){let j=t.lastIndexOf(' ',n);if(j<1)j=n;a.push(t.slice(0,j));t=t.slice(j).trimStart()}return [...a,t]}
+ let out='',y=0
+ function txt(x,y,s,size=9,b=0,color='0.08 0.16 0.25'){
+ out+=color+' rg BT /F'+b+' '+size+' Tf '+x+' '+(842-y)+' Td ('+clean(s).replace(/[\\()]/g,'\\$&')+') Tj ET\n'}
+ function rect(x,y,w,h,c){out+=c+' rg '+x+' '+(842-y-h)+' '+w+' '+h+' re f\n'}
+ const blue='0.035 0.32 0.69',muted='0.29 0.36 0.44',line='0.83 0.87 0.91'
+ function center(x,y,t,size,b=0,c=muted){
+  txt(x-String(t).length*size*.25,y,t,size,b,c)
+ }
+ function start(){
+  out=blue+' RG 1.9 w 48 803 m 44 796 38 791 38 786 c 38 773 58 773 58 786 c 58 791 52 796 48 803 c S 42 786 m 42 783 44 781 47 781 c S\n'
+  txt(70,51,'Controle de Recursos Hídricos',16,1)
+  txt(70,68,scope,10,0,muted)
+  txt(487,48,'Emitido em',8,0,muted)
+  txt(487,64,stamp.slice(0,10),10,1)
+  rect(36,82,523,2,blue)
+  const stats=[[rows.length,'Eventos'],[new Set(rows.map(r=>codigoTela(r[0]))).size,'Hidrantes distintos'],[op,'Eventos operantes'],[rows.length-op,'Eventos inoperantes']]
+  stats.forEach(([v,label],i)=>{
+   const x=36+i*133
+   out+=line+' RG 0.8 w '+x+' 691 124 52 re S\n'
+   center(x+62,119,v,15,1,blue)
+   center(x+62,139,label,8.5)
+  })
+  const header=example?'7º GBM   /   DEMONSTRAÇÃO COM DADOS FICTÍCIOS':'7º GBM   /   HISTÓRICO DE ALTERAÇÕES'
+  txt(36,174,header,8,1,blue)
+  ;['Código','Bairro','Logradouro','Data SISGEO','Situação'].forEach((s,i)=>txt([36,119,211,390,480][i],197,s,9,1,muted))
+  rect(36,204,523,0.8,line)
+  y=204
+ }
+ start()
+ for(const r of rows){
+  const cols=[wrap(codigoTela(r[0]),9),wrap(r[1],10),wrap(r[2],20),date(r[3]).trim().split(' '),[r[4]==='OPERANTE'?'Operante':'Inoperante']]
+  const n=Math.max(...cols.map(c=>c.length))
+  const extra=wrap(r[6]+'   |   Lote '+r[7],113)
+  if(y+24+11*n+9*extra.length>758&&y>204){pages.push(out);start()}
+  y+=16
+  for(let j=0;j<n;j++){
+   if(y>750){pages.push(out);start();y+=16}
+   cols.forEach((c,i)=>{if(c[j])txt([36,119,211,390,480][i],y,c[j],8.6,i===0||i===4?1:0,i===4?blue:'0.1 0.14 0.19')})
+   y+=11
+  }
+  for(const t of extra){
+   if(y>755){pages.push(out);start();y+=16}
+   txt(36,y,t,6.6,0,muted);y+=9
+  }
+  y+=3;rect(36,y,523,.6,line)
+ }
+ pages.push(out)
+ const ids=[]
+ pages.forEach((p,i)=>{
+  out=p
+  txt(36,782,'Responsável: ___________________________      Assinatura: ___________________________      Data: ____/____/______',8,0,muted)
+  txt(36,809,'7º GBM   /   Recursos hídricos     •     Eventos_RH'.replace('•','-'),8,0,muted)
+  txt(477,809,'Página '+(i+1)+' de '+pages.length,8,0,muted)
+ const id=objs.length;ids.push(id+' 0 R')
+ objs.push('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F0 3 0 R /F1 4 0 R >> >> /Contents '+(id+1)+' 0 R >>','<< /Length '+out.length+' >>\nstream\n'+out+'endstream')
+ })
+ objs[2]='<< /Type /Pages /Count '+ids.length+' /Kids ['+ids.join(' ')+'] >>'
+ let pdf='%PDF-1.4\n',xref='xref\n0 '+objs.length+'\n0000000000 65535 f \n'
+ for(let i=1;i<objs.length;i++){xref+=String(pdf.length).padStart(10,'0')+' 00000 n \n';pdf+=i+' 0 obj\n'+objs[i]+'\nendobj\n'}
+ pdf+=xref+'trailer\n<< /Size '+objs.length+' /Root 1 0 R >>\nstartxref\n'+pdf.length+'\n%%EOF'
+ return Uint8Array.from(pdf,c=>c.charCodeAt(0))
 }
-render=function(){if(!state.user){cnhState.page='viaturas';cnhState.rows=[];cnhState.query='';cnhState.filter='';cnhState.category='';cnhState.seq++;printArea.innerHTML='';originalRender();return;}if(cnhState.page==='cnh'){renderCNH();return;}originalRender();menuCNH();};
-function dataCNH(v){if(v==null||String(v).trim()==='')return null;let y,m,d;if(typeof v==='number'){const x=XLSX.SSF.parse_date_code(v);if(!x)throw Error('Data inválida');({y,m,d}=x);}else{const s=String(v).trim();let a=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);if(a){d=+a[1];m=+a[2];y=+a[3];}else{a=s.match(/^(\d{4})-(\d{2})-(\d{2})$/);if(!a)throw Error('Data inválida');y=+a[1];m=+a[2];d=+a[3];}}const t=new Date(Date.UTC(y,m-1,d));if(t.getUTCFullYear()!==y||t.getUTCMonth()!==m-1||t.getUTCDate()!==d||y<1900||y>9999)throw Error('Data inválida');return t.toISOString().slice(0,10);}
-function diasCNH(v){if(!v)return Infinity;const hoje=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());const p=Object.fromEntries(hoje.map(x=>[x.type,x.value]));return (Date.parse(v)-Date.UTC(+p.year,+p.month-1,+p.day))/86400000;}
-function statusCNH(v){const d=diasCNH(v);return !v?'pendente':d<0?'vencida':d<=30?'proxima':d<=60?'atencao':'em_dia';}
-const rotulosCNH={vencida:'Vencida',proxima:'A vencer',atencao:'Atenção',em_dia:'Em dia',pendente:'Pendente'};
-const fmtCNH=v=>v?v.split('-').reverse().join('/'):'—';
-async function loadCNH(){const seq=++cnhState.seq;const uid=state.user.id;const {data,error}=await sb.from('condutores').select('*').eq('user_id',uid);if(seq!==cnhState.seq||state.user?.id!==uid||cnhState.page!=='cnh')return;if(error){cnhState.rows=[];renderCNH(error.message);document.getElementById('cnh-import').disabled=true;document.getElementById('cnh-new').disabled=true;return;}cnhState.rows=data||[];renderCNH();}
-function renderCNH(error=''){
- screen.innerHTML=`<header><div class="brand"><div class="logo"><i data-lucide="shield"></i></div><div><h1>SSMT — 7º GBM</h1><p class="sub">Controle de CNH</p></div></div><button id="cnh-out">Sair</button></header><main><div class="bar"><div><h2>Controle de CNH</h2><p>Validade das habilitações dos condutores</p></div><div class="actions"><button id="cnh-import">Importar Excel</button><button id="cnh-print">Imprimir</button><button class="primary" id="cnh-new">Adicionar</button><input type="file" id="cnh-file" accept=".xlsx,.xls,.csv" hidden></div></div>${error?`<div class="err">${esc(error)}</div>`:''}<div class="grid" style="margin-bottom:16px">${[['Total',cnhState.rows.length],...Object.entries(rotulosCNH).map(([k,v])=>[v,cnhState.rows.filter(r=>statusCNH(r.validade)===k).length])].map(([k,v])=>`<div class="card stat"><span>${k}</span><strong>${v}</strong></div>`).join('')}</div><div class="cnh-tools"><input id="cnh-search" placeholder="Nome ou RG" value="${esc(cnhState.query)}"><select id="cnh-filter"><option value="">Todas as situações</option>${Object.entries(rotulosCNH).map(([k,v])=>`<option value="${k}" ${cnhState.filter===k?'selected':''}>${v}</option>`).join('')}</select><select id="cnh-cat"><option value="">Todas as categorias</option>${[...new Set(cnhState.rows.map(r=>r.categoria).filter(Boolean))].sort().map(k=>`<option ${cnhState.category===k?'selected':''}>${esc(k)}</option>`).join('')}</select></div><div class="card" style="overflow:auto;margin-top:16px" id="cnh-list"></div></main>`;
- menuCNH();drawCNH();
- document.getElementById('cnh-search').oninput=e=>{cnhState.query=e.target.value;drawCNH();};document.getElementById('cnh-filter').onchange=e=>{cnhState.filter=e.target.value;drawCNH();};document.getElementById('cnh-cat').onchange=e=>{cnhState.category=e.target.value;drawCNH();};
- document.getElementById('cnh-out').onclick=async()=>{await sb.auth.signOut();state.user=null;state.items=[];cnhState.rows=[];cnhState.query='';cnhState.filter='';cnhState.category='';render();};
- document.getElementById('cnh-import').onclick=()=>document.getElementById('cnh-file').click();document.getElementById('cnh-file').onchange=e=>{if(e.target.files[0])importCNH(e.target.files[0]);};document.getElementById('cnh-new').onclick=()=>editCNH({});document.getElementById('cnh-print').onclick=()=>{printArea.innerHTML='<h1>SSMT — Controle de CNH</h1>'+tableCNH(false);window.print();};
+function downloadPDF(rows,scope,month){
+ const stamp=new Date().toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'})
+ const a=document.createElement('a')
+ a.href=URL.createObjectURL(new Blob([report(rows,scope,stamp,demo)],{type:'application/pdf'}))
+ a.download='RH7GBM_'+(demo?'DEMO_':'')+(month||'historico')+'.pdf'
+ document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)
+ $('box').close()
 }
-function filteredCNH(){const q=normalizarTexto(cnhState.query);return cnhState.rows.filter(r=>(!q||normalizarTexto(r.militar).includes(q)||normalizarTexto(r.rg).includes(q))&&(!cnhState.filter||statusCNH(r.validade)===cnhState.filter)&&(!cnhState.category||r.categoria===cnhState.category)).sort((a,b)=>(diasCNH(a.validade)-diasCNH(b.validade))||a.militar.localeCompare(b.militar));}
-function tableCNH(actions=true){return `<table class="cnh-table"><thead><tr><th>Militar</th><th>RG</th><th>Categoria</th><th>Validade</th><th>Situação</th>${actions?'<th>Ações</th>':''}</tr></thead><tbody>${filteredCNH().map(r=>`<tr><td>${esc(r.militar)}</td><td>${esc(r.rg)}</td><td>${esc(r.categoria||'—')}</td><td>${fmtCNH(r.validade)}</td><td><span class="pill s-${{atencao:'proxima',pendente:'os_aberta'}[statusCNH(r.validade)]||statusCNH(r.validade)}">${rotulosCNH[statusCNH(r.validade)]}</span></td>${actions?`<td><button class="icon" data-cnh-edit="${esc(r.rg)}" title="Editar"><i data-lucide="pencil"></i></button><button class="icon" data-cnh-del="${esc(r.rg)}" title="Excluir"><i data-lucide="trash-2"></i></button></td>`:''}</tr>`).join('')}</tbody></table>`;}
-function drawCNH(){document.getElementById('cnh-list').innerHTML=tableCNH();screen.querySelectorAll('[data-cnh-edit]').forEach(b=>b.onclick=()=>editCNH(cnhState.rows.find(r=>r.rg===b.dataset.cnhEdit)));screen.querySelectorAll('[data-cnh-del]').forEach(b=>b.onclick=async()=>{if(!confirm('Excluir condutor?'))return;const {error}=await sb.from('condutores').delete().eq('user_id',state.user.id).eq('rg',b.dataset.cnhDel);if(error)alert(error.message);else loadCNH();});if(window.lucide)lucide.createIcons();}
-function modalCNH(html){const m=document.createElement('div');m.className='modal';m.innerHTML=`<div class="sheet" style="max-width:760px">${html}<button data-close-cnh style="margin-top:12px">Cancelar</button></div>`;screen.append(m);m.querySelector('[data-close-cnh]').onclick=()=>m.remove();return m;}
-function editCNH(r){const m=modalCNH(`<h3>${r.rg?'Editar':'Novo'} condutor</h3><form class="form">${Object.entries(camposCNH).map(([k,v])=>`<div><label>${v}</label><input name="${k}" type="${k==='validade'?'date':'text'}" value="${esc(r[k]||'')}" ${['rg','militar'].includes(k)?'required':''} ${k==='rg'&&r.rg?'readonly':''}></div>`).join('')}<button class="primary">Salvar</button></form>`);m.querySelector('form').onsubmit=async e=>{e.preventDefault();const p=Object.fromEntries(new FormData(e.target));p.rg=p.rg.trim().replace(/\D/g,'');p.militar=p.militar.trim();if(!p.rg||!p.militar)return alert('Informe RG e militar.');p.validade=p.validade||null;p.user_id=state.user.id;const q=r.rg?sb.from('condutores').update(p).eq('user_id',p.user_id).eq('rg',r.rg):sb.from('condutores').insert(p);const {error}=await q;if(error)alert(error.message);else{m.remove();loadCNH();}};}
-async function importCNH(file){try{const wb=XLSX.read(await file.arrayBuffer(),{type:'array'});const lines=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:null,raw:true});const idx=lines.findIndex(r=>{const h=r.map(normalizarTexto);return ['MILITAR','RG','VALIDADE'].every(x=>h.includes(x));});if(idx<0)throw Error('Cabeçalhos Militar, RG e Validade não encontrados.');const headers=lines[idx].map(normalizarTexto);const existing=new Map(cnhState.rows.map(r=>[r.rg,r]));const seen=new Set(), rows=[],errors=[];for(let i=idx+1;i<lines.length;i++){const row=lines[i];if(!row.some(v=>v!=null&&String(v).trim()))continue;try{const p={};for(const [k,label] of Object.entries(camposCNH)){const j=headers.indexOf(normalizarTexto(label));if(j<0)continue;const v=row[j];p[k]=k==='validade'?dataCNH(v):String(v??'').trim();}p.rg=p.rg.replace(/\D/g,'');if(!p.rg||!p.militar||seen.has(p.rg))throw Error('RG ausente, militar ausente ou RG duplicado');seen.add(p.rg);const old=existing.get(p.rg);const merged={...old,...Object.fromEntries(Object.entries(p).filter(([k,v])=>v!==''&&v!==null)),user_id:state.user.id};rows.push({p:merged,old});}catch(e){errors.push(`Linha ${i+1}: ${e.message}`);}}const m=modalCNH(`<h3>Conferir importação</h3><p>${rows.length} registros válidos. Campos vazios preservam dados existentes. Ausentes na planilha não serão excluídos. Validades anteriores às cadastradas ficam desmarcadas.</p>${errors.length?`<div class="err">${errors.map(esc).join('<br>')}</div>`:''}<div style="overflow:auto"><table class="cnh-table"><thead><tr><th></th><th>Militar</th><th>Anterior</th><th>Nova</th></tr></thead><tbody>${rows.map(({p,old},i)=>`<tr><td><input type="checkbox" data-n="${i}" ${old?.validade&&p.validade&&p.validade<old.validade?'':'checked'} style="width:auto"></td><td>${esc(p.militar)} ${old?'':'(novo)'}</td><td>${fmtCNH(old?.validade)}</td><td>${fmtCNH(p.validade)}</td></tr>`).join('')}</tbody></table></div><button class="primary" id="cnh-confirm">Salvar selecionados</button>`);m.querySelector('#cnh-confirm').onclick=async e=>{const selected=[...m.querySelectorAll('[data-n]:checked')].map(b=>rows[+b.dataset.n].p);if(!selected.length)return; e.target.disabled=true;const payload=selected.map(p=>Object.fromEntries(['user_id',...Object.keys(camposCNH)].map(k=>[k,p[k]??null])));const {error}=await sb.from('condutores').upsert(payload,{onConflict:'user_id,rg'});if(error){alert(error.message);e.target.disabled=false;}else{m.remove();await loadCNH();alert(`${payload.length} registros importados.`);}};}catch(e){alert('Erro na importação: '+e.message);}}
-</script><script>
-(async()=>{try{const {data,error}=await sb.auth.getSession();if(error)throw error;if(data.session?.user){state.user=data.session.user;await carregar()}else renderLogin()}catch(e){state.error=e.message;renderLogin()}})();
-</script></body></html>
+function codigoTela(valor){
+ return String(valor).replace(/(?:\s|&nbsp;)+RECURSO\s+H[IÍ]DRICO\s+SEM\s+ATUALIZA[CÇ][AÃ]O\s+NOS\s+[UÚ]LTIMOS\s+365\s+DIAS.*$/iu,'').trim()
+}
+function render(){
+ const all=hist.filter(r=>r[0])
+
+ const k=$('order').selectedIndex,rows=all.filter(r=>(!$('filter').value||r[4]===$('filter').value)&&norm([codigoTela(r[0]),r[1],r[2],r[6],r[7]].join(' ')).includes(norm($('q').value.trim()))&&(k!==3||age(r[3])>=30))
+ if(k)rows.sort((a,b)=>a[3].localeCompare(b[3])*(k===2?-1:1))
+ const op=rows.filter(r=>r[4]==='OPERANTE').length
+ document.querySelectorAll('strong').forEach((e,i)=>e.textContent=[rows.length,op,rows.length-op,new Set(rows.map(r=>codigoTela(r[0]))).size][i])
+ $('pdf').disabled=!all.length
+ $('pdf').onclick=()=>{
+  const months=[...new Set(all.map(r=>r[3].slice(0,7)).filter(m=>/^\d{4}-(0[1-9]|1[012])$/.test(m)))].sort().reverse()
+  const label=m=>m?['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'][Number(m.slice(5))-1]+' de '+m.slice(0,4):'Todos os meses'
+  modal('Exportar PDF','<label for="period">Mês da atualização no SISGEO</label><select id="period">'+months.map(m=>'<option value="'+m+'">'+label(m)+'</option>').join('')+'<option value="">Todos os meses</option></select><p>A4 vertical · Cada alteração ocupa uma linha. A primeira opção ignora os filtros da tela.</p><button class="primary" id="full"></button><button id="visible"></button>')
+  function refresh(){
+   const m=$('period').value
+   const select=items=>items.filter(r=>!m||r[3].slice(0,7)===m)
+   for(const [id,items] of [['full',all],['visible',rows]]){
+    const chosen=select(items),btn=$(id)
+    btn.disabled=!chosen.length
+    btn.textContent=(id==='full'?(m?'Todos os eventos do mês':'Histórico completo'):'Aplicar filtros da tela')+' ('+chosen.length+')'
+    const title=(m?'Relatório mensal - '+label(m):'Histórico completo')+(id==='visible'?' | Com filtros':'')
+    btn.onclick=()=>{if(chosen.length)downloadPDF(chosen,title,m)}
+   }
+  }
+  $('period').onchange=refresh
+  refresh()
+ }
+ $('list').innerHTML=rows.map(r=>'<tr>'+[codigoTela(r[0]),r[1],r[2]].map(x=>'<td>'+esc(x)+'</td>').join('')+'<td>'+esc(date(r[3]))+'<small>'+ (age(r[3])?'Há '+age(r[3])+' dia(s)':'Hoje')+'</small></td><td>'+tag(r[4])+'</td><td>'+esc(date(r[5]))+'</td><td>'+esc(r[6])+'</td><td>'+esc(r[7])+'</td><td><button>Ver por código ›</button></td></tr>').join('')
+ Array.from($('list').rows).forEach((tr,i)=>tr.onclick=()=>modal('Hidrante '+codigoTela(rows[i][0]),hist.filter(r=>codigoTela(r[0])===codigoTela(rows[i][0])).reverse().map(r=>'<div><b>'+esc(date(r[3]))+'</b>　'+tag(r[4])+'<br>'+esc(r[2])+' • '+esc(r[1])+'<small>Importado em '+esc(date(r[5]))+'<br>'+esc(r[6])+'<br>Lote '+esc(r[7])+'</small></div>').join('')))
+ $('count').textContent=rows.length+' de '+all.length+' eventos • Selecione uma linha para consultar o histórico do código.'
+}
+const grid=$('grid')
+for(const id of ['filter','q','order'])$(id).oninput=()=>{render();grid.scrollTop=0}
+async function api(body){
+ const r=await fetch('/api/rh',{method:'POST',headers:{Authorization:'Bearer '+pass,'Content-Type':'application/json'},body:JSON.stringify(body)})
+ const data=await r.json()
+ if(data.erro)throw Error(data.erro)
+ return data
+}
+async function load(){hist=(await api({acao:'listar'})).hist;render();$('login').textContent='Recarregar base'}
+function action(id,fn){$(id).onclick=async e=>{const btn=e.currentTarget;btn.disabled=true;$('err').textContent='';try{await fn()}catch(ex){$('err').textContent=ex.message}finally{btn.disabled=false}}}
+$('login').onclick=()=>{
+ if(demo)return render()
+ modal('Acessar base','<input id="pwd" type="password" placeholder="Senha da equipe"><button class="primary" id="go">Consultar</button>')
+ action('go',async()=>{pass=$('pwd').value;await load();$('box').close()})
+}
+$('update').onclick=()=>{
+ if(!pass&&!demo)return $('login').click()
+ modal('Atualizar recursos','1. Selecione a situação<select id="type"><option value="">Escolher tipo de planilha</option><option value="OPERANTE">Hidrantes operantes</option><option value="INOPERANTE">Hidrantes inoperantes</option></select>2. Envie a planilha do SISGEO<input disabled type="file" accept=".xlsx" id="file"><button class="primary" id="preview">Conferir alterações</button>')
+ $('type').onchange=()=>{$('file').disabled=!$('type').value;$('file').value=''}
+ action('preview',async()=>{
+ if(demo)throw Error('Demonstração local. A importação exige conexão com a base.')
+ const f=$('file').files[0],tipo=$('type').value
+ if(!tipo||!f||!f.name.toLowerCase().endsWith('.xlsx')||f.size>3000000)throw Error('Escolha o tipo e um XLSX de até 3 MB.')
+ const arquivo=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result.split(',')[1]);r.onerror=()=>no(Error('Falha na leitura'));r.readAsDataURL(f)})
+ const b={tipo,arquivo,nome:f.name}
+ const {info:x,versao}=await api({...b,acao:'prever'})
+ modal('Conferir importação','<p>'+esc(f.name)+' • '+tipo+'</p><div>'+x.novos+' novos • '+x.alterados+' alterados<br>'+x.iguais+' iguais • '+x.antigos+' anteriores ignorados</div><p>'+x.empates+' alterações com a mesma data. Ao confirmar, prevalece o arquivo enviado. Códigos ausentes serão mantidos.</p><button id="save" class="primary">Confirmar atualização</button>')
+ $('save').disabled=!(x.novos+x.alterados)
+ action('save',async()=>{
+ await api({...b,acao:'salvar',versao});$('box').close();$('msg').textContent=(x.novos+x.alterados)+' registros gravados.'
+ try{await load()}catch{$('msg').textContent+=' Recarregue a base para conferir.'}
+ })
+ })
+}
+if(demo){
+ $('subtitle').textContent='Demonstração local • Dados fictícios';$('login').textContent='Demonstração'
+ ;[61,43,31,18,7,1,0].forEach((n,i)=>{
+ const d=new Date(Date.parse(today)-n*86400000).toISOString().slice(0,10)
+ hist.push(['H-0'+[61,24,17,32,48,61,12][i],['Centro','Alcântara','Neves'][i%3],['Rua do Porto','Rua das Flores','Rua do Sol','Praça Central','Rua da Ponte','Rua do Porto','Rua da Estação'][i],d+' 00:00:00',[0,1,4].includes(i)?'INOPERANTE':'OPERANTE',d+' 14:20:00','Exemplo.xlsx','DEMO-00'+i])})
+ hist[5][1]='Centro'
+ hist.push([...hist[5].slice(0,3),today+' 09:00:00','OPERANTE',today+' 09:15:00','Operantes.xlsx','DEMO-007'])
+ hist.push([...hist[5].slice(0,3),today+' 16:00:00','INOPERANTE',today+' 16:10:00','Inoperantes.xlsx','DEMO-008'])
+ render()
+}else $('login').click()
+</script></html>
