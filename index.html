@@ -29,46 +29,54 @@ function report(rows,scope,stamp,example){
  const wrap=(s,n)=>{let t=clean(s),a=[];while(t.length>n){let j=t.lastIndexOf(' ',n);if(j<1)j=n;a.push(t.slice(0,j));t=t.slice(j).trimStart()}return [...a,t]}
  let out='',y=0
  function txt(x,y,s,size=9,b=0,color='0.08 0.16 0.25'){
- out+=color+' rg BT /F'+b+' '+size+' Tf '+x+' '+(595-y)+' Td ('+clean(s).replace(/[\\()]/g,'\\$&')+') Tj ET\n'}
- function rect(x,y,w,h,c){out+=c+' rg '+x+' '+(595-y-h)+' '+w+' '+h+' re f\n'}
- const xs=[28,106,240,495,603,693,814]
+ out+=color+' rg BT /F'+b+' '+size+' Tf '+x+' '+(842-y)+' Td ('+clean(s).replace(/[\\()]/g,'\\$&')+') Tj ET\n'}
+ function rect(x,y,w,h,c){out+=c+' rg '+x+' '+(842-y-h)+' '+w+' '+h+' re f\n'}
+ const blue='0.035 0.32 0.69',muted='0.29 0.36 0.44',line='0.83 0.87 0.91'
+ function center(x,y,t,size,b=0,c=muted){
+  txt(x-String(t).length*size*.25,y,t,size,b,c)
+ }
  function start(){
- out=''
- txt(28,37,'7º GBM   /   Histórico de recursos hídricos',19,1)
- txt(520,35,'Emissão: '+stamp+' (Brasília)',10)
- txt(28,60,(example?'DEMONSTRAÇÃO  |  DADOS FICTÍCIOS     ':'')+scope,10,1)
- txt(28,82,'Eventos: '+rows.length+'       Operantes: '+op+'       Inoperantes: '+(rows.length-op)+'       Hidrantes distintos: '+new Set(rows.map(r=>r[0])).size,11,1)
- rect(28,95,786,24,'0.07 0.16 0.26')
- ;['CÓDIGO','BAIRRO','LOGRADOURO','DATA SISGEO','SITUAÇÃO','ANOTAÇÕES'].forEach((s,i)=>txt(xs[i]+5,111,s,9,1,'1 1 1'))
- y=119
+  out=blue+' RG 1.9 w 48 803 m 44 796 38 791 38 786 c 38 773 58 773 58 786 c 58 791 52 796 48 803 c S 42 786 m 42 783 44 781 47 781 c S\n'
+  txt(70,51,'Controle de Recursos Hídricos',16,1)
+  txt(70,68,scope,10,0,muted)
+  txt(487,48,'Emitido em',8,0,muted)
+  txt(487,64,stamp.slice(0,10),10,1)
+  rect(36,82,523,2,blue)
+  const stats=[[rows.length,'Eventos'],[new Set(rows.map(r=>codigoTela(r[0]))).size,'Hidrantes distintos'],[op,'Eventos operantes'],[rows.length-op,'Eventos inoperantes']]
+  stats.forEach(([v,label],i)=>{
+   const x=36+i*133
+   out+=line+' RG 0.8 w '+x+' 691 124 52 re S\n'
+   center(x+62,119,v,15,1,blue)
+   center(x+62,139,label,8.5)
+  })
+  const header=example?'7º GBM   /   DEMONSTRAÇÃO COM DADOS FICTÍCIOS':'7º GBM   /   HISTÓRICO DE ALTERAÇÕES'
+  txt(36,174,header,8,1,blue)
+  ;['Código','Bairro','Logradouro','Data SISGEO','Situação'].forEach((s,i)=>txt([36,119,211,390,480][i],197,s,9,1,muted))
+  rect(36,204,523,0.8,line)
+  y=204
  }
  start()
- rows.forEach((r,j)=>{
- const cols=[wrap(r[0],8),wrap(r[1],14),wrap(r[2],28),[r[3].slice(0,10).split('-').reverse().join('/'),r[3].slice(11)==='00:00:00'?'':r[3].slice(11)],[r[4]]]
- const meta=wrap('Importado em '+date(r[5])+'    |    Arquivo: '+r[6]+'    |    Lote: '+r[7],106)
- const base=Math.max(...cols.map(c=>c.length))
- const total=base+meta.length
- if(y+total*11+14>514&&y>119){pages.push(out);start()}
- let n=total,offset=0
- while(n){
- if(y+Math.min(394,Math.max(30,10+n*11))>514){pages.push(out);start()}
- const take=Math.min(n,34),h=14+take*11
- xs.forEach(x=>rect(x,y,.45,x===28||x>=693?h:Math.min(take,Math.max(0,base-offset))*11+5,'0.7 0.74 0.78'))
- meta.forEach((v,m)=>{const pos=base+m-offset;if(pos>=0&&pos<take)txt(33,y+16+pos*11,v,7,0,'0.24 0.31 0.39')})
- offset+=take
- cols.forEach((c,i)=>c.splice(0,take).forEach((v,k)=>txt(xs[i]+5,y+14+k*11,v,9,i===0||i===4?1:0)))
- y+=h;rect(28,y,786,.45,'0.7 0.74 0.78');n-=take
+ for(const r of rows){
+  const cols=[wrap(codigoTela(r[0]),9),wrap(r[1],10),wrap(r[2],20),date(r[3]).trim().split(' '),[r[4]==='OPERANTE'?'Operante':'Inoperante']]
+  const n=Math.max(...cols.map(c=>c.length))
+  if(y+24+11*n>758&&y>204){pages.push(out);start()}
+  y+=16
+  for(let j=0;j<n;j++){
+   if(y>750){pages.push(out);start();y+=16}
+   cols.forEach((c,i)=>{if(c[j])txt([36,119,211,390,480][i],y,c[j],8.6,i===0||i===4?1:0,i===4?(r[4]==='OPERANTE'?'0.02 0.45 0.24':'0.78 0.09 0.12'):'0.1 0.14 0.19')})
+   y+=11
+  }
+  y+=3;rect(36,y,523,.6,line)
  }
- })
  pages.push(out)
  const ids=[]
  pages.forEach((p,i)=>{
- out=p
- txt(28,544,'Responsável: ______________________________________      Assinatura: ______________________________________      Data: ____/____/______',10)
- txt(28,570,'Cada registro representa um evento de Eventos_RH. A situação corresponde à data indicada.',9)
- txt(719,570,'Página '+(i+1)+' de '+pages.length,9,1)
+  out=p
+  txt(36,782,'Responsável: ___________________________      Assinatura: ___________________________      Data: ____/____/______',8,0,muted)
+  txt(36,809,'7º GBM   /   Recursos hídricos     •     Eventos_RH'.replace('•','-'),8,0,muted)
+  txt(477,809,'Página '+(i+1)+' de '+pages.length,8,0,muted)
  const id=objs.length;ids.push(id+' 0 R')
- objs.push('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 842 595] /Resources << /Font << /F0 3 0 R /F1 4 0 R >> >> /Contents '+(id+1)+' 0 R >>','<< /Length '+out.length+' >>\nstream\n'+out+'endstream')
+ objs.push('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F0 3 0 R /F1 4 0 R >> >> /Contents '+(id+1)+' 0 R >>','<< /Length '+out.length+' >>\nstream\n'+out+'endstream')
  })
  objs[2]='<< /Type /Pages /Count '+ids.length+' /Kids ['+ids.join(' ')+'] >>'
  let pdf='%PDF-1.4\n',xref='xref\n0 '+objs.length+'\n0000000000 65535 f \n'
@@ -76,11 +84,11 @@ function report(rows,scope,stamp,example){
  pdf+=xref+'trailer\n<< /Size '+objs.length+' /Root 1 0 R >>\nstartxref\n'+pdf.length+'\n%%EOF'
  return Uint8Array.from(pdf,c=>c.charCodeAt(0))
 }
-function downloadPDF(rows,scope){
+function downloadPDF(rows,scope,month){
  const stamp=new Date().toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'})
  const a=document.createElement('a')
  a.href=URL.createObjectURL(new Blob([report(rows,scope,stamp,demo)],{type:'application/pdf'}))
- a.download='RH7GBM_'+(demo?'DEMO_':'')+today+'.pdf'
+ a.download='RH7GBM_'+(demo?'DEMO_':'')+(month||'historico')+'.pdf'
  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)
  $('box').close()
 }
@@ -96,10 +104,22 @@ function render(){
  document.querySelectorAll('strong').forEach((e,i)=>e.textContent=[rows.length,op,rows.length-op,new Set(rows.map(r=>codigoTela(r[0]))).size][i])
  $('pdf').disabled=!all.length
  $('pdf').onclick=()=>{
- modal('Exportar histórico','<p>A4 horizontal • Uma linha por evento, com espaço para anotações.</p><button class="primary" id="full">Histórico completo ('+all.length+')</button><button id="visible">Eventos exibidos ('+rows.length+')</button>')
- $('visible').disabled=!rows.length
- $('visible').onclick=()=>downloadPDF(rows,'Lista filtrada | '+($('filter').value||'Todas as situações')+(k===3?' | 30 dias ou mais':'')+($('q').value.trim()?' | Busca: '+$('q').value.trim().slice(0,18):''))
- $('full').onclick=()=>downloadPDF(all,'Histórico completo | Ordem da planilha Eventos_RH')
+  const months=[...new Set(all.map(r=>r[3].slice(0,7)).filter(m=>/^\d{4}-(0[1-9]|1[012])$/.test(m)))].sort().reverse()
+  const label=m=>m?['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'][Number(m.slice(5))-1]+' de '+m.slice(0,4):'Todos os meses'
+  modal('Exportar PDF','<label for="period">Mês da atualização no SISGEO</label><select id="period">'+months.map(m=>'<option value="'+m+'">'+label(m)+'</option>').join('')+'<option value="">Todos os meses</option></select><p>A4 vertical · Cada alteração ocupa uma linha. A primeira opção ignora os filtros da tela.</p><button class="primary" id="full"></button><button id="visible"></button>')
+  function refresh(){
+   const m=$('period').value
+   const select=items=>items.filter(r=>!m||r[3].slice(0,7)===m)
+   for(const [id,items] of [['full',all],['visible',rows]]){
+    const chosen=select(items),btn=$(id)
+    btn.disabled=!chosen.length
+    btn.textContent=(id==='full'?(m?'Todos os eventos do mês':'Histórico completo'):'Aplicar filtros da tela')+' ('+chosen.length+')'
+    const title=(m?'Relatório mensal - '+label(m):'Histórico completo')+(id==='visible'?' | Com filtros':'')
+    btn.onclick=()=>{if(chosen.length)downloadPDF(chosen,title,m)}
+   }
+  }
+  $('period').onchange=refresh
+  refresh()
  }
  $('list').innerHTML=rows.map(r=>'<tr>'+[codigoTela(r[0]),r[1],r[2]].map(x=>'<td>'+esc(x)+'</td>').join('')+'<td>'+esc(date(r[3]))+'<small>'+ (age(r[3])?'Há '+age(r[3])+' dia(s)':'Hoje')+'</small></td><td>'+tag(r[4])+'</td><td>'+esc(date(r[5]))+'</td><td>'+esc(r[6])+'</td><td>'+esc(r[7])+'</td><td><button>Ver por código ›</button></td></tr>').join('')
  Array.from($('list').rows).forEach((tr,i)=>tr.onclick=()=>modal('Hidrante '+codigoTela(rows[i][0]),hist.filter(r=>codigoTela(r[0])===codigoTela(rows[i][0])).reverse().map(r=>'<div><b>'+esc(date(r[3]))+'</b>　'+tag(r[4])+'<br>'+esc(r[2])+' • '+esc(r[1])+'<small>Importado em '+esc(date(r[5]))+'<br>'+esc(r[6])+'<br>Lote '+esc(r[7])+'</small></div>').join('')))
