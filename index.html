@@ -23,6 +23,7 @@ const tag=x=>'<span class="tag '+(x==='OPERANTE'?'':'bad')+'">● '+(x==='OPERAN
 const norm=x=>x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')
 function modal(t,h){$('title').textContent=t;$('content').innerHTML=h;$('err').textContent='';$('box').showModal()}
 function report(rows,scope,stamp,example){
+ rows=rows.slice().sort((a,b)=>b[3].localeCompare(a[3]))
  const objs=['','<< /Type /Catalog /Pages 2 0 R >>','','<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>','<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>']
  const pages=[],op=rows.filter(r=>r[4]==='OPERANTE').length
  const clean=s=>String(s).normalize('NFC').replace(/[–—]/g,'-').replace(/\s+/g,' ').replace(/[^\x20-\xff]/g,'?')
@@ -59,17 +60,12 @@ function report(rows,scope,stamp,example){
  for(const r of rows){
   const cols=[wrap(codigoTela(r[0]),9),wrap(r[1],10),wrap(r[2],20),date(r[3]).trim().split(' '),[r[4]==='OPERANTE'?'Operante':'Inoperante']]
   const n=Math.max(...cols.map(c=>c.length))
-  const extra=wrap(r[6]+'   |   Lote '+r[7],113)
-  if(y+24+11*n+9*extra.length>758&&y>204){pages.push(out);start()}
+  if(y+24+11*n>758&&y>204){pages.push(out);start()}
   y+=16
   for(let j=0;j<n;j++){
    if(y>750){pages.push(out);start();y+=16}
-   cols.forEach((c,i)=>{if(c[j])txt([36,119,211,390,480][i],y,c[j],8.6,i===0||i===4?1:0,i===4?blue:'0.1 0.14 0.19')})
+   cols.forEach((c,i)=>{if(c[j])txt([36,119,211,390,480][i],y,c[j],8.6,i===0||i===4?1:0,i===4?(r[4]==='OPERANTE'?'0.02 0.45 0.24':'0.78 0.09 0.12'):'0.1 0.14 0.19')})
    y+=11
-  }
-  for(const t of extra){
-   if(y>755){pages.push(out);start();y+=16}
-   txt(36,y,t,6.6,0,muted);y+=9
   }
   y+=3;rect(36,y,523,.6,line)
  }
@@ -175,3 +171,4 @@ if(demo){
  render()
 }else $('login').click()
 </script></html>
+
